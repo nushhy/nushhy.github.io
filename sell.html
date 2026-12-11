@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>卖家信息 - 金币买卖所</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #eef3ef; /* 林间晨雾浅绿背景 */
+      color: #1b2e23;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 100% 宽度标题栏 */
+    .header-section {
+      width: 100%;
+      background-color: #1b4332;
+      color: #d8f3dc;
+      text-align: center;
+      padding: 24px 16px;
+      border-bottom: 4px solid #583101;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(27, 67, 50, 0.15);
+    }
+
+    .back-link {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #d8f3dc;
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border: 1px solid #40916c;
+      border-radius: 8px;
+      background-color: rgba(45, 106, 79, 0.4);
+    }
+
+    .header-section h1 {
+      font-size: clamp(24px, 3.5vw, 38px);
+      font-weight: 700;
+      letter-spacing: 3px;
+    }
+
+    /* 表单主容器 */
+    .main-container {
+      flex: 1;
+      width: 100%;
+      max-width: 680px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+
+    .form-card {
+      background: #ffffff;
+      border: 2px solid #b7e4c7;
+      border-radius: 16px;
+      padding: 32px 24px;
+      box-shadow: 0 8px 24px rgba(27, 67, 50, 0.08);
+    }
+
+    .form-group {
+      margin-bottom: 28px;
+    }
+
+    .form-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: #1b4332;
+      margin-bottom: 10px;
+    }
+
+    .label-hint {
+      font-size: 14px;
+      font-weight: 400;
+      color: #52796f;
+    }
+
+    /* 数量输入区域（1~50个，默认1个） */
+    .quantities-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .qty-item {
+      display: flex;
+      align-items: center;
+      background: #f4f9f5;
+      border: 2px solid #74c69d;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .qty-input {
+      width: 84px;
+      height: 44px;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 600;
+      color: #1b2e23;
+      outline: none;
+    }
+
+    .remove-qty-btn {
+      width: 28px;
+      height: 44px;
+      border: none;
+      background: #e63946;
+      color: #fff;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .add-qty-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 2px dashed #2d6a4f;
+      background-color: #d8f3dc;
+      color: #1b4332;
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: background-color 0.15s ease;
+    }
+
+    .add-qty-btn:hover:not(:disabled) {
+      background-color: #b7e4c7;
+    }
+
+    .add-qty-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* 常规输入框与粘贴组合 */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .text-input {
+      flex: 1;
+      height: 48px;
+      padding: 0 14px;
+      font-size: 17px;
+      border: 2px solid #74c69d;
+      border-radius: 10px;
+      background-color: #f4f9f5;
+      color: #1b2e23;
+      outline: none;
+    }
+
+    .text-input:focus, .qty-item:focus-within {
+      border-color: #1b4332;
+      background-color: #ffffff;
+    }
+
+    /* 粘贴剪贴板按钮 */
+    .paste-btn {
+      padding: 0 18px;
+      height: 48px;
+      border: 2px solid #40916c;
+      border-radius: 10px;
+      background-color: #2d6a4f;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: filter 0.15s ease;
+    }
+
+    .paste-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    /* 提交按钮（原木树干棕） */
+    .submit-btn {
+      width: 100%;
+      height: 56px;
+      margin-top: 12px;
+      border: 3px solid #8c5a32;
+      border-radius: 12px;
+      background-color: #6b4423;
+      color: #fdf8f2;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(107, 68, 35, 0.25);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .submit-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .submit-btn:active {
+      transform: scale(0.98);
+    }
+
+    .status-msg {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 600;
+      min-height: 22px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header-section">
+    <a href="index.html" class="back-link">← 返回</a>
+    <h1>卖家信息</h1>
+  </header>
+
+  <main class="main-container">
+    <form id="sellForm" class="form-card">
+      
+      <!-- 第一栏：数量（1~50个，每个 1~999，默认1个） -->
+      <div class="form-group">
+        <div class="form-label">
+          <span>1. 数量</span>
+          <span class="label-hint" id="qtyCountHint">已添加 1 / 50 个（范围 1~999）</span>
+        </div>
+        <div class="quantities-wrapper" id="quantitiesWrapper">
+          <div class="qty-item">
+            <input type="number" class="qty-input" min="1" max="999" step="1" placeholder="1~999" required>
+          </div>
+          <button type="button" class="add-qty-btn" id="addQtyBtn" title="添加数量">+</button>
+        </div>
+      </div>
+
+      <!-- 第二栏：金币价格（2~10） -->
+      <div class="form-group">
+        <div class="form-label">
+          <span>2. 金币价格</span>
+          <span class="label-hint">填写 2 ~ 10 之间的数字</span>
+        </div>
+        <div class="input-row">
+          <input type="number" id="coinPrice" class="text-input" min="2" max="10" step="any" placeholder="请输入 2 ~ 10 的价格" required>
+        </div>
+      </div>
+
+      <!-- 第三栏：联系方式 + 粘贴剪贴板按键 -->
+      <div class="form-group">
+        <div class="form-label">
+          <span>3. 联系方式</span>
+          <span class="label-hint">支持字母、数字及符号</span>
+        </div>
+        <div class="input-row">
+          <input type="text" id="contactInfo" class="text-input" placeholder="点击右侧按钮粘贴或手动输入" required>
+          <button type="button" id="pasteBtn" class="paste-btn">粘贴剪贴板</button>
+        </div>
+      </div>
+
+      <!-- 提交按钮 -->
+      <button type="submit" class="submit-btn" id="submitBtn">提交到金币表格</button>
+      <div class="status-msg" id="statusMsg"></div>
+
+    </form>
+  </main>
+
+  <script>
+    // ==========================================
+    // 【可选配置】若需跨设备共享数据，填入你的 Supabase 信息
+    // 留空则自动使用浏览器 localStorage 本地存储共享给 buy.html
+    // ==========================================
+    const SUPABASE_URL = ""; 
+    const SUPABASE_ANON_KEY = "";
+    const TABLE_NAME = "coin_orders"; // 对应买币页面展示的金币表格名
+
+    const quantitiesWrapper = document.getElementById("quantitiesWrapper");
+    const addQtyBtn = document.getElementById("addQtyBtn");
+    const qtyCountHint = document.getElementById("qtyCountHint");
+    const pasteBtn = document.getElementById("pasteBtn");
+    const contactInput = document.getElementById("contactInfo");
+    const sellForm = document.getElementById("sellForm");
+    const statusMsg = document.getElementById("statusMsg");
+    const submitBtn = document.getElementById("submitBtn");
+
+    const MAX_QTY_FIELDS = 50;
+
+    // 更新数量框计数与加号状态
+    function updateQtyCount() {
+      const count = quantitiesWrapper.querySelectorAll(".qty-item").length;
+      qtyCountHint.textContent = `已添加 ${count} / ${MAX_QTY_FIELDS} 个（范围 1~999）`;
+      addQtyBtn.disabled = count >= MAX_QTY_FIELDS;
+    }
+
+    // 点击加号增加数量输入框（上限 50 个）
+    addQtyBtn.addEventListener("click", () => {
+      const currentCount = quantitiesWrapper.querySelectorAll(".qty-item").length;
+      if (currentCount >= MAX_QTY_FIELDS) return;
+
+      const itemDiv = document.createElement("div");
+      itemDiv.className = "qty-item";
+
+      const input = document.createElement("input");
+      input.type = "number";
+      input.className = "qty-input";
+      input.min = "1";
+      input.max = "999";
+      input.step = "1";
+      input.placeholder = "1~999";
+      input.required = true;
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "remove-qty-btn";
+      removeBtn.textContent = "×";
+      removeBtn.title = "删除此项";
+      removeBtn.addEventListener("click", () => {
+        itemDiv.remove();
+        updateQtyCount();
+      });
+
+      itemDiv.appendChild(input);
+      itemDiv.appendChild(removeBtn);
+      quantitiesWrapper.insertBefore(itemDiv, addQtyBtn);
+      updateQtyCount();
+      input.focus();
+    });
+
+    // 读取剪贴板内容到第三栏
+    pasteBtn.addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          contactInput.value = text.trim();
+          statusMsg.style.color = "#2d6a4f";
+          statusMsg.textContent = "已成功从剪贴板粘贴联系方式！";
+        } else {
+          statusMsg.style.color = "#b45309";
+          statusMsg.textContent = "剪贴板当前为空，请先复制联系方式。";
+        }
+      } catch (err) {
+        statusMsg.style.color = "#dc2626";
+        statusMsg.textContent = "浏览器未授权读取剪贴板，请长按输入框手动粘贴。";
+        contactInput.focus();
+      }
+    });
+
+    // 提交表单到金币表格
+    sellForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      // 1. 校验并收集所有数量（1~999 的整数）
+      const qtyInputs = Array.from(quantitiesWrapper.querySelectorAll(".qty-input"));
+      const quantities = [];
+      for (const inp of qtyInputs) {
+        const val = Number(inp.value);
+        if (!Number.isInteger(val) || val < 1 || val > 999) {
+          statusMsg.style.color = "#dc2626";
+          statusMsg.textContent = "所有数量必须是 1 ~ 999 之间的整数！";
+          inp.focus();
+          return;
+        }
+        quantities.push(val);
+      }
+
+      // 2. 校验价格（2~10）
+      const price = Number(document.getElementById("coinPrice").value);
+      if (isNaN(price) || price < 2 || price > 10) {
+        statusMsg.style.color = "#dc2626";
+        statusMsg.textContent = "金币价格必须在 2 ~ 10 之间！";
+        return;
+      }
+
+      // 3. 校验联系方式
+      const contact = contactInput.value.trim();
+      if (!contact) {
+        statusMsg.style.color = "#dc2626";
+        statusMsg.textContent = "请填写或粘贴联系方式！";
+        return;
+      }
+
+      const newRecord = {
+        id: Date.now(),
+        quantities: quantities, // 数组，例如 [100, 250, 500]
+        price: price,
+        contact: contact,
+        created_at: new Date().toISOString()
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "正在提交...";
+
+      try {
+        // 如果配置了 Supabase，同步写入云端金币表格
+        if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE_NAME}`, {
+            method: "POST",
+            headers: {
+              "apikey": SUPABASE_ANON_KEY,
+              "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+              "Content-Type": "application/json",
+              "Prefer": "return=minimal"
+            },
+            body: JSON.stringify({
+              quantities: newRecord.quantities,
+              price: newRecord.price,
+              contact: newRecord.contact
+            })
+          });
+          if (!res.ok) throw new Error("云端数据库写入失败");
+        }
+
+        // 同时写入本地存储，确保本机打开 buy.html 立即就能看到
+        const existingList = JSON.parse(localStorage.getItem("coin_market_table") || "[]");
+        existingList.unshift(newRecord);
+        localStorage.setItem("coin_market_table", JSON.stringify(existingList));
+
+        statusMsg.style.color = "#2d6a4f";
+        statusMsg.textContent = "提交成功！正在前往买币页面查看金币表格...";
+
+        setTimeout(() => {
+          window.location.href = "buy.html";
+        }, 900);
+
+      } catch (error) {
+        statusMsg.style.color = "#dc2626";
+        statusMsg.textContent = "提交失败：" + error.message;
+        submitBtn.disabled = false;
+        submitBtn.textContent = "提交到金币表格";
+      }
+    });
+  </script>
+
+</body>
+</html>
