@@ -289,12 +289,11 @@
 
   <script>
     // ==========================================
-    // 【可选配置】若需跨设备共享数据，填入你的 Supabase 信息
-    // 留空则自动使用浏览器 localStorage 本地存储共享给 buy.html
+    // 已填入你的 Supabase 项目地址，请将下方双引号内替换为完整的 Publishable key
     // ==========================================
-    const SUPABASE_URL = ""; 
-    const SUPABASE_ANON_KEY = "";
-    const TABLE_NAME = "coin_orders"; // 对应买币页面展示的金币表格名
+    const SUPABASE_URL = "https://vrrhfqdidemaefuuutjc.supabase.co"; 
+    const SUPABASE_ANON_KEY = "把你复制的sb_publishable_完整密钥粘贴到这里";
+    const TABLE_NAME = "coin_orders";
 
     const quantitiesWrapper = document.getElementById("quantitiesWrapper");
     const addQtyBtn = document.getElementById("addQtyBtn");
@@ -307,14 +306,12 @@
 
     const MAX_QTY_FIELDS = 50;
 
-    // 更新数量框计数与加号状态
     function updateQtyCount() {
       const count = quantitiesWrapper.querySelectorAll(".qty-item").length;
       qtyCountHint.textContent = `已添加 ${count} / ${MAX_QTY_FIELDS} 个（范围 1~999）`;
       addQtyBtn.disabled = count >= MAX_QTY_FIELDS;
     }
 
-    // 点击加号增加数量输入框（上限 50 个）
     addQtyBtn.addEventListener("click", () => {
       const currentCount = quantitiesWrapper.querySelectorAll(".qty-item").length;
       if (currentCount >= MAX_QTY_FIELDS) return;
@@ -348,7 +345,6 @@
       input.focus();
     });
 
-    // 读取剪贴板内容到第三栏
     pasteBtn.addEventListener("click", async () => {
       try {
         const text = await navigator.clipboard.readText();
@@ -367,11 +363,9 @@
       }
     });
 
-    // 提交表单到金币表格
     sellForm.addEventListener("submit", async (e) => {
       e.preventDefault();
 
-      // 1. 校验并收集所有数量（1~999 的整数）
       const qtyInputs = Array.from(quantitiesWrapper.querySelectorAll(".qty-input"));
       const quantities = [];
       for (const inp of qtyInputs) {
@@ -385,7 +379,6 @@
         quantities.push(val);
       }
 
-      // 2. 校验价格（2~10）
       const price = Number(document.getElementById("coinPrice").value);
       if (isNaN(price) || price < 2 || price > 10) {
         statusMsg.style.color = "#dc2626";
@@ -393,7 +386,6 @@
         return;
       }
 
-      // 3. 校验联系方式
       const contact = contactInput.value.trim();
       if (!contact) {
         statusMsg.style.color = "#dc2626";
@@ -403,7 +395,7 @@
 
       const newRecord = {
         id: Date.now(),
-        quantities: quantities, // 数组，例如 [100, 250, 500]
+        quantities: quantities,
         price: price,
         contact: contact,
         created_at: new Date().toISOString()
@@ -413,8 +405,7 @@
       submitBtn.textContent = "正在提交...";
 
       try {
-        // 如果配置了 Supabase，同步写入云端金币表格
-        if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+        if (SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("粘贴到这里")) {
           const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE_NAME}`, {
             method: "POST",
             headers: {
@@ -429,10 +420,12 @@
               contact: newRecord.contact
             })
           });
-          if (!res.ok) throw new Error("云端数据库写入失败");
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(`云端写入失败 (${res.status}): ${errText}`);
+          }
         }
 
-        // 同时写入本地存储，确保本机打开 buy.html 立即就能看到
         const existingList = JSON.parse(localStorage.getItem("coin_market_table") || "[]");
         existingList.unshift(newRecord);
         localStorage.setItem("coin_market_table", JSON.stringify(existingList));
