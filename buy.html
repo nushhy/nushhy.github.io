@@ -211,7 +211,7 @@
   <header class="header-section">
     <a href="index.html" class="back-link">← 返回</a>
     <h1>金币表格</h1>
-    <div class="sub-notice">每 24 小时自动清空过期挂单</div>
+    <div class="sub-notice">每条信息自刊登起满 24 小时自动删除</div>
     <button type="button" class="refresh-btn" id="refreshBtn">刷新</button>
   </header>
 
@@ -243,13 +243,26 @@
 
     const tableBody = document.getElementById("coinTableBody");
     const refreshBtn = document.getElementById("refreshBtn");
+    let currentOrders = [];
 
-    // 计算距离 24 小时清空还剩多少时间
+    // 清理本地缓存中已超过 24 小时的条目
+    function cleanLocalCache() {
+      const now = Date.now();
+      const raw = JSON.parse(localStorage.getItem("coin_market_table") || "[]");
+      const valid = raw.filter(item => {
+        if (!item.created_at) return false;
+        return (now - new Date(item.created_at).getTime()) < TWENTY_FOUR_HOURS_MS;
+      });
+      localStorage.setItem("coin_market_table", JSON.stringify(valid));
+      return valid;
+    }
+
+    // 计算单条信息距离刊登满 24 小时还剩多少时间
     function formatRemainingTime(createdAtStr) {
       const createdTime = new Date(createdAtStr).getTime();
       const expireTime = createdTime + TWENTY_FOUR_HOURS_MS;
       const diff = expireTime - Date.now();
-      if (diff <= 0) return "已过期";
+      if (diff <= 0) return null;
       const hours = Math.floor(diff / (1000 * 60 * 60));
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
       return `${hours}小时${minutes}分`;
@@ -265,16 +278,16 @@
     // 渲染表格行
     function renderTable(orders) {
       const now = Date.now();
-      // 仅保留 24 小时内的数据
+      // 逐条判定：刊登未满 24 小时的才保留
       const validOrders = orders.filter(item => {
-        if (!item.created_at) return true;
+        if (!item.created_at) return false;
         return (now - new Date(item.created_at).getTime()) < TWENTY_FOUR_HOURS_MS;
       });
 
       if (validOrders.length === 0) {
         tableBody.innerHTML = `
           <tr>
-            <td colspan="4" class="empty-state">当前 24 小时内暂无挂单，去「我要卖币」发布第一条吧！</td>
+            <td colspan="4" class="empty-state">当前暂无有效挂单（超过 24 小时的信息已自动删除）</td>
           </tr>
         `;
         return;
@@ -282,6 +295,9 @@
 
       tableBody.innerHTML = "";
       validOrders.forEach(order => {
+        const remainingText = formatRemainingTime(order.created_at);
+        if (!remainingText) return;
+
         const tr = document.createElement("tr");
 
         // 1. 数量列
@@ -333,7 +349,7 @@
         // 4. 剩余时间列
         const timeTd = document.createElement("td");
         timeTd.className = "time-cell";
-        timeTd.textContent = order.created_at ? formatRemainingTime(order.created_at) : "24小时内";
+        timeTd.textContent = remainingText;
 
         tr.appendChild(qtyTd);
         tr.appendChild(priceTd);
@@ -346,8 +362,8 @@
     // 加载云端金币表格数据
     async function loadOrders() {
       refreshBtn.textContent = "加载中...";
+      cleanLocalCache();
       try {
-        // 仅查询 24 小时内创建的数据，按最新时间倒序排列
         const cutoffIso = new Date(Date.now() - TWENTY_FOUR_HOURS_MS).toISOString();
         const url = `${SUPABASE_URL}/rest/v1/${TABLE_NAME}?select=*&created_at=gte.${encodeURIComponent(cutoffIso)}&order=created_at.desc`;
 
@@ -359,16 +375,22 @@
         });
 
         if (!res.ok) throw new Error("云端读取失败");
-        const data = await res.json();
-        renderTable(data);
+        currentOrders = await res.json();
+        renderTable(currentOrders);
       } catch (err) {
-        // 若网络异常则回退读取本地缓存
-        const localData = JSON.parse(localStorage.getItem("coin_market_table") || "[]");
-        renderTable(localData);
+        currentOrders = cleanLocalCache();
+        renderTable(currentOrders);
       } finally {
         refreshBtn.textContent = "刷新";
       }
     }
+
+    // 每分钟自动刷新剩余时间，并自动移除刚好满 24 小时的条目
+    setInterval(() => {
+      if (currentOrders.length > 0) {
+        renderTable(currentOrders);
+      }
+    }, 60000);
 
     refreshBtn.addEventListener("click", loadOrders);
     loadOrders();
