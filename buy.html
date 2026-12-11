@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>买币大厅 - 金币买卖所</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #eef3ef; /* 林间晨雾浅绿背景 */
+      color: #1b2e23;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 100% 宽度标题栏 */
+    .header-section {
+      width: 100%;
+      background-color: #1b4332;
+      color: #d8f3dc;
+      text-align: center;
+      padding: 24px 16px;
+      border-bottom: 4px solid #583101;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(27, 67, 50, 0.15);
+    }
+
+    .back-link {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #d8f3dc;
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border: 1px solid #40916c;
+      border-radius: 8px;
+      background-color: rgba(45, 106, 79, 0.4);
+    }
+
+    .refresh-btn {
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #fdf8f2;
+      background-color: #6b4423;
+      border: 1px solid #8c5a32;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .header-section h1 {
+      font-size: clamp(24px, 3.5vw, 38px);
+      font-weight: 700;
+      letter-spacing: 3px;
+    }
+
+    .sub-notice {
+      margin-top: 6px;
+      font-size: 13px;
+      color: #b7e4c7;
+    }
+
+    /* 表格主容器 */
+    .main-container {
+      flex: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 28px auto;
+      padding: 0 16px;
+    }
+
+    .table-card {
+      background: #ffffff;
+      border: 2px solid #b7e4c7;
+      border-radius: 16px;
+      overflow-x: auto;
+      box-shadow: 0 8px 24px rgba(27, 67, 50, 0.08);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    thead {
+      background-color: #2d6a4f;
+      color: #ffffff;
+    }
+
+    th {
+      padding: 16px 18px;
+      text-align: left;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #d8f3dc;
+      transition: background-color 0.15s ease;
+    }
+
+    tbody tr:hover {
+      background-color: #f4f9f5;
+    }
+
+    td {
+      padding: 16px 18px;
+      vertical-align: middle;
+      font-size: 16px;
+    }
+
+    /* 数量标签组 */
+    .qty-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .qty-badge {
+      display: inline-block;
+      background-color: #d8f3dc;
+      color: #1b4332;
+      border: 1px solid #74c69d;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    /* 价格高亮 */
+    .price-cell {
+      font-size: 20px;
+      font-weight: 700;
+      color: #6b4423;
+      white-space: nowrap;
+    }
+
+    /* 联系方式隐藏/显示按钮 */
+    .reveal-btn {
+      padding: 8px 16px;
+      background-color: #2d6a4f;
+      color: #ffffff;
+      border: 2px solid #40916c;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+
+    .reveal-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .contact-revealed {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: #f4f9f5;
+      border: 1px solid #74c69d;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      color: #1b2e23;
+      word-break: break-all;
+    }
+
+    .copy-mini-btn {
+      padding: 4px 10px;
+      background-color: #6b4423;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .time-cell {
+      font-size: 13px;
+      color: #52796f;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: #52796f;
+      font-size: 17px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header-section">
+    <a href="index.html" class="back-link">← 返回</a>
+    <h1>金币表格</h1>
+    <div class="sub-notice">每 24 小时自动清空过期挂单</div>
+    <button type="button" class="refresh-btn" id="refreshBtn">刷新</button>
+  </header>
+
+  <main class="main-container">
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 40%;">数量</th>
+            <th style="width: 18%;">金币价格</th>
+            <th style="width: 28%;">联系方式</th>
+            <th style="width: 14%;">有效期剩余</th>
+          </tr>
+        </thead>
+        <tbody id="coinTableBody">
+          <tr>
+            <td colspan="4" class="empty-state">正在加载金币表格...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://vrrhfqdidemaefuuutjc.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_fVIj_Uw9pioHmqLIEhu4cQ_r6JYYgif";
+    const TABLE_NAME = "coin_orders";
+    const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+    const tableBody = document.getElementById("coinTableBody");
+    const refreshBtn = document.getElementById("refreshBtn");
+
+    // 计算距离 24 小时清空还剩多少时间
+    function formatRemainingTime(createdAtStr) {
+      const createdTime = new Date(createdAtStr).getTime();
+      const expireTime = createdTime + TWENTY_FOUR_HOURS_MS;
+      const diff = expireTime - Date.now();
+      if (diff <= 0) return "已过期";
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      return `${hours}小时${minutes}分`;
+    }
+
+    // 防 XSS 安全转义
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // 渲染表格行
+    function renderTable(orders) {
+      const now = Date.now();
+      // 仅保留 24 小时内的数据
+      const validOrders = orders.filter(item => {
+        if (!item.created_at) return true;
+        return (now - new Date(item.created_at).getTime()) < TWENTY_FOUR_HOURS_MS;
+      });
+
+      if (validOrders.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="4" class="empty-state">当前 24 小时内暂无挂单，去「我要卖币」发布第一条吧！</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tableBody.innerHTML = "";
+      validOrders.forEach(order => {
+        const tr = document.createElement("tr");
+
+        // 1. 数量列
+        const qtyTd = document.createElement("td");
+        const badgeWrap = document.createElement("div");
+        badgeWrap.className = "qty-badges";
+        const qtyList = Array.isArray(order.quantities) ? order.quantities : [order.quantities];
+        qtyList.forEach(q => {
+          const span = document.createElement("span");
+          span.className = "qty-badge";
+          span.textContent = q;
+          badgeWrap.appendChild(span);
+        });
+        qtyTd.appendChild(badgeWrap);
+
+        // 2. 价格列
+        const priceTd = document.createElement("td");
+        priceTd.className = "price-cell";
+        priceTd.textContent = order.price;
+
+        // 3. 联系方式列（默认显示按钮，点击后才显现）
+        const contactTd = document.createElement("td");
+        const revealBtn = document.createElement("button");
+        revealBtn.type = "button";
+        revealBtn.className = "reveal-btn";
+        revealBtn.textContent = "显示联系方法";
+
+        revealBtn.addEventListener("click", () => {
+          const safeContact = escapeHtml(order.contact || "");
+          contactTd.innerHTML = `
+            <div class="contact-revealed">
+              <span>${safeContact}</span>
+              <button type="button" class="copy-mini-btn">复制</button>
+            </div>
+          `;
+          const copyBtn = contactTd.querySelector(".copy-mini-btn");
+          copyBtn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(order.contact);
+              copyBtn.textContent = "已复制";
+              setTimeout(() => { copyBtn.textContent = "复制"; }, 1500);
+            } catch (e) {
+              alert("请长按文字手动复制：" + order.contact);
+            }
+          });
+        });
+        contactTd.appendChild(revealBtn);
+
+        // 4. 剩余时间列
+        const timeTd = document.createElement("td");
+        timeTd.className = "time-cell";
+        timeTd.textContent = order.created_at ? formatRemainingTime(order.created_at) : "24小时内";
+
+        tr.appendChild(qtyTd);
+        tr.appendChild(priceTd);
+        tr.appendChild(contactTd);
+        tr.appendChild(timeTd);
+        tableBody.appendChild(tr);
+      });
+    }
+
+    // 加载云端金币表格数据
+    async function loadOrders() {
+      refreshBtn.textContent = "加载中...";
+      try {
+        // 仅查询 24 小时内创建的数据，按最新时间倒序排列
+        const cutoffIso = new Date(Date.now() - TWENTY_FOUR_HOURS_MS).toISOString();
+        const url = `${SUPABASE_URL}/rest/v1/${TABLE_NAME}?select=*&created_at=gte.${encodeURIComponent(cutoffIso)}&order=created_at.desc`;
+
+        const res = await fetch(url, {
+          headers: {
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        });
+
+        if (!res.ok) throw new Error("云端读取失败");
+        const data = await res.json();
+        renderTable(data);
+      } catch (err) {
+        // 若网络异常则回退读取本地缓存
+        const localData = JSON.parse(localStorage.getItem("coin_market_table") || "[]");
+        renderTable(localData);
+      } finally {
+        refreshBtn.textContent = "刷新";
+      }
+    }
+
+    refreshBtn.addEventListener("click", loadOrders);
+    loadOrders();
+  </script>
+
+</body>
+</html>
