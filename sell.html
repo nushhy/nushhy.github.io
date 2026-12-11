@@ -199,11 +199,22 @@
       filter: brightness(1.08);
     }
 
+    /* 有效期提醒条 */
+    .rule-banner {
+      background-color: #f4f9f5;
+      border-left: 4px solid #2d6a4f;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #1b4332;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
     /* 提交按钮（原木树干棕） */
     .submit-btn {
       width: 100%;
       height: 56px;
-      margin-top: 12px;
       border: 3px solid #8c5a32;
       border-radius: 12px;
       background-color: #6b4423;
@@ -236,211 +247,4 @@
 <body>
 
   <header class="header-section">
-    <a href="index.html" class="back-link">← 返回</a>
-    <h1>卖家信息</h1>
-  </header>
-
-  <main class="main-container">
-    <form id="sellForm" class="form-card">
-      
-      <!-- 第一栏：数量（1~50个，每个 1~999，默认1个） -->
-      <div class="form-group">
-        <div class="form-label">
-          <span>1. 数量</span>
-          <span class="label-hint" id="qtyCountHint">已添加 1 / 50 个（范围 1~999）</span>
-        </div>
-        <div class="quantities-wrapper" id="quantitiesWrapper">
-          <div class="qty-item">
-            <input type="number" class="qty-input" min="1" max="999" step="1" placeholder="1~999" required>
-          </div>
-          <button type="button" class="add-qty-btn" id="addQtyBtn" title="添加数量">+</button>
-        </div>
-      </div>
-
-      <!-- 第二栏：金币价格（2~10） -->
-      <div class="form-group">
-        <div class="form-label">
-          <span>2. 金币价格</span>
-          <span class="label-hint">填写 2 ~ 10 之间的数字</span>
-        </div>
-        <div class="input-row">
-          <input type="number" id="coinPrice" class="text-input" min="2" max="10" step="any" placeholder="请输入 2 ~ 10 的价格" required>
-        </div>
-      </div>
-
-      <!-- 第三栏：联系方式 + 粘贴剪贴板按键 -->
-      <div class="form-group">
-        <div class="form-label">
-          <span>3. 联系方式</span>
-          <span class="label-hint">支持字母、数字及符号</span>
-        </div>
-        <div class="input-row">
-          <input type="text" id="contactInfo" class="text-input" placeholder="点击右侧按钮粘贴或手动输入" required>
-          <button type="button" id="pasteBtn" class="paste-btn">粘贴剪贴板</button>
-        </div>
-      </div>
-
-      <!-- 提交按钮 -->
-      <button type="submit" class="submit-btn" id="submitBtn">提交到金币表格</button>
-      <div class="status-msg" id="statusMsg"></div>
-
-    </form>
-  </main>
-
-  <script>
-    const SUPABASE_URL = "https://vrrhfqdidemaefuuutjc.supabase.co"; 
-    const SUPABASE_ANON_KEY = "sb_publishable_fVIj_Uw9pioHmqLIEhu4cQ_r6JYYgif";
-    const TABLE_NAME = "coin_orders";
-
-    const quantitiesWrapper = document.getElementById("quantitiesWrapper");
-    const addQtyBtn = document.getElementById("addQtyBtn");
-    const qtyCountHint = document.getElementById("qtyCountHint");
-    const pasteBtn = document.getElementById("pasteBtn");
-    const contactInput = document.getElementById("contactInfo");
-    const sellForm = document.getElementById("sellForm");
-    const statusMsg = document.getElementById("statusMsg");
-    const submitBtn = document.getElementById("submitBtn");
-
-    const MAX_QTY_FIELDS = 50;
-
-    function updateQtyCount() {
-      const count = quantitiesWrapper.querySelectorAll(".qty-item").length;
-      qtyCountHint.textContent = `已添加 ${count} / ${MAX_QTY_FIELDS} 个（范围 1~999）`;
-      addQtyBtn.disabled = count >= MAX_QTY_FIELDS;
-    }
-
-    addQtyBtn.addEventListener("click", () => {
-      const currentCount = quantitiesWrapper.querySelectorAll(".qty-item").length;
-      if (currentCount >= MAX_QTY_FIELDS) return;
-
-      const itemDiv = document.createElement("div");
-      itemDiv.className = "qty-item";
-
-      const input = document.createElement("input");
-      input.type = "number";
-      input.className = "qty-input";
-      input.min = "1";
-      input.max = "999";
-      input.step = "1";
-      input.placeholder = "1~999";
-      input.required = true;
-
-      const removeBtn = document.createElement("button");
-      removeBtn.type = "button";
-      removeBtn.className = "remove-qty-btn";
-      removeBtn.textContent = "×";
-      removeBtn.title = "删除此项";
-      removeBtn.addEventListener("click", () => {
-        itemDiv.remove();
-        updateQtyCount();
-      });
-
-      itemDiv.appendChild(input);
-      itemDiv.appendChild(removeBtn);
-      quantitiesWrapper.insertBefore(itemDiv, addQtyBtn);
-      updateQtyCount();
-      input.focus();
-    });
-
-    pasteBtn.addEventListener("click", async () => {
-      try {
-        const text = await navigator.clipboard.readText();
-        if (text) {
-          contactInput.value = text.trim();
-          statusMsg.style.color = "#2d6a4f";
-          statusMsg.textContent = "已成功从剪贴板粘贴联系方式！";
-        } else {
-          statusMsg.style.color = "#b45309";
-          statusMsg.textContent = "剪贴板当前为空，请先复制联系方式。";
-        }
-      } catch (err) {
-        statusMsg.style.color = "#dc2626";
-        statusMsg.textContent = "浏览器未授权读取剪贴板，请长按输入框手动粘贴。";
-        contactInput.focus();
-      }
-    });
-
-    sellForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-
-      const qtyInputs = Array.from(quantitiesWrapper.querySelectorAll(".qty-input"));
-      const quantities = [];
-      for (const inp of qtyInputs) {
-        const val = Number(inp.value);
-        if (!Number.isInteger(val) || val < 1 || val > 999) {
-          statusMsg.style.color = "#dc2626";
-          statusMsg.textContent = "所有数量必须是 1 ~ 999 之间的整数！";
-          inp.focus();
-          return;
-        }
-        quantities.push(val);
-      }
-
-      const price = Number(document.getElementById("coinPrice").value);
-      if (isNaN(price) || price < 2 || price > 10) {
-        statusMsg.style.color = "#dc2626";
-        statusMsg.textContent = "金币价格必须在 2 ~ 10 之间！";
-        return;
-      }
-
-      const contact = contactInput.value.trim();
-      if (!contact) {
-        statusMsg.style.color = "#dc2626";
-        statusMsg.textContent = "请填写或粘贴联系方式！";
-        return;
-      }
-
-      const newRecord = {
-        id: Date.now(),
-        quantities: quantities,
-        price: price,
-        contact: contact,
-        created_at: new Date().toISOString()
-      };
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = "正在提交...";
-
-      try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE_NAME}`, {
-          method: "POST",
-          headers: {
-            "apikey": SUPABASE_ANON_KEY,
-            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-            "Content-Type": "application/json",
-            "Prefer": "return=minimal"
-          },
-          body: JSON.stringify({
-            quantities: newRecord.quantities,
-            price: newRecord.price,
-            contact: newRecord.contact
-          })
-        });
-
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`云端写入失败 (${res.status}): ${errText}`);
-        }
-
-        const existingList = JSON.parse(localStorage.getItem("coin_market_table") || "[]");
-        existingList.unshift(newRecord);
-        localStorage.setItem("coin_market_table", JSON.stringify(existingList));
-
-        statusMsg.style.color = "#2d6a4f";
-        statusMsg.textContent = "提交成功！正在前往买币页面查看金币表格...";
-
-        setTimeout(() => {
-          window.location.href = "buy.html";
-        }, 900);
-
-      } catch (error) {
-        statusMsg.style.color = "#dc2626";
-        statusMsg.textContent = "提交失败：" + error.message;
-        submitBtn.disabled = false;
-        submitBtn.textContent = "提交到金币表格";
-      }
-    });
-  </script>
-
-</body>
-</html>
+    <a href="index.html" class="back
