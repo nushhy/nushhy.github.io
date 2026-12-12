@@ -253,9 +253,7 @@
       font-weight: 600;
       line-height: 1.4;
       margin-bottom: 4px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
+      white-space: nowrap;
       overflow: hidden;
     }
 
@@ -465,6 +463,23 @@
         .replace(/'/g, "&#39;");
     }
 
+    // 卡片标题只显示前 5 个字符，超出部分用 ... 代替
+    function formatShortTitle(title) {
+      const chars = Array.from(String(title || ""));
+      if (chars.length <= 5) return chars.join("");
+      return chars.slice(0, 5).join("") + "...";
+    }
+
+    // 从公开 URL 提取 Storage 桶内的对象路径
+    function extractStorageObjectPath(url) {
+      if (!url) return null;
+      const marker = `/storage/v1/object/public/${STORAGE_BUCKET}/`;
+      const idx = url.indexOf(marker);
+      if (idx === -1) return null;
+      const rawPath = url.slice(idx + marker.length).split("?")[0];
+      return decodeURIComponent(rawPath);
+    }
+
     async function loadCloudMedia() {
       setStatus("正在从云端同步内容...");
       try {
@@ -577,13 +592,33 @@
       const item = cloudMediaList.find((m) => String(m.id) === String(id));
       if (!item) return;
 
-      const confirmed = window.confirm(`确定要删除“${item.title}”吗？`);
+      const confirmed = window.confirm(`确定要彻底删除“${item.title}”吗？`);
       if (!confirmed) return;
 
-      setStatus(`正在删除：${item.title}...`);
+      setStatus(`正在彻底删除：${item.title}...`);
 
       try {
-        const res = await fetch(
+        // 1. 若文件在 Supabase Storage 中，先删除存储桶里的文件对象
+        const objectPath = extractStorageObjectPath(item.src);
+        if (objectPath) {
+          const storageRes = await fetch(
+            `${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${encodeURIComponent(objectPath)}`,
+            {
+              method: "DELETE",
+              headers: {
+                "apikey": SUPABASE_ANON_KEY,
+                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+              }
+            }
+          );
+          if (!storageRes.ok) {
+            const errText = await storageRes.text();
+            throw new Error(`存储文件删除失败 (${storageRes.status})：${errText}`);
+          }
+        }
+
+        // 2. 删除数据库表中的记录
+        const dbRes = await fetch(
           `${SUPABASE_URL}/rest/v1/${MEDIA_TABLE}?id=eq.${encodeURIComponent(String(item.id))}`,
           {
             method: "DELETE",
@@ -595,14 +630,14 @@
           }
         );
 
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`删除失败 (${res.status})：${errText}`);
+        if (!dbRes.ok) {
+          const errText = await dbRes.text();
+          throw new Error(`数据库记录删除失败 (${dbRes.status})：${errText}`);
         }
 
         cloudMediaList = cloudMediaList.filter((m) => String(m.id) !== String(id));
         renderGrid();
-        setStatus(`已删除“${item.title}”`);
+        setStatus(`已彻底删除“${item.title}”`);
       } catch (err) {
         setStatus(err.message, true);
       }
@@ -629,7 +664,8 @@
         let thumbHtml = "";
         let badgeText = "";
         let icon = "";
-        const safeTitle = escapeHtml(item.title);
+        const safeFullTitle = escapeHtml(item.title);
+        const safeShortTitle = escapeHtml(formatShortTitle(item.title));
         const safeSrc = escapeHtml(item.src);
         const safeId = escapeHtml(String(item.id));
 
@@ -640,7 +676,7 @@
         } else if (item.type === "image") {
           badgeText = "相片";
           icon = "🖼️";
-          thumbHtml = `<img src="${safeSrc}" alt="${safeTitle}" />`;
+          thumbHtml = `<img src="${safeSrc}" alt="${safeFullTitle}" />`;
         } else {
           badgeText = "音频";
           icon = "🎵";
@@ -650,14 +686,14 @@
         return `
           <article class="media-card" onclick="openModal('${safeId}')">
             <div class="thumb-box">
-              <button type="button" class="btn-delete-card" title="删除此项" aria-label="删除此项" onclick="deleteMediaItem(event, '${safeId}')">×</button>
+              <button type="button" class="btn-delete-card" title="彻底删除" aria-label="彻底删除" onclick="deleteMediaItem(event, '${safeId}')">×</button>
               ${thumbHtml}
               <span class="badge-type">${badgeText}</span>
             </div>
             <div class="card-info">
               <div class="avatar">${icon}</div>
               <div class="card-meta">
-                <h3>${safeTitle}</h3>
+                <h3 title="${safeFullTitle}">${safeShortTitle}</h3>
                 <p>${badgeText} · ${escapeHtml(item.date)}</p>
               </div>
             </div>
