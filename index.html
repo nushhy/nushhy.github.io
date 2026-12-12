@@ -11,6 +11,7 @@
       --forest-card: rgba(24, 52, 35, 0.9);
       --leaf-accent: #4ade80;
       --gold-accent: #facc15;
+      --dice-accent: #38bdf8;
       --text-main: #ecfdf5;
       --text-muted: #a7f3d0;
       --border-soft: rgba(167, 243, 208, 0.22);
@@ -73,7 +74,6 @@
       letter-spacing: 0.6px;
     }
 
-    /* 每一行：前置锁按钮 + 功能主按钮 */
     .feature-row {
       width: 100%;
       display: flex;
@@ -142,6 +142,15 @@
       border-color: rgba(74, 222, 128, 0.45);
     }
 
+    .nav-btn.dice-btn {
+      background: linear-gradient(135deg, #173b2e 0%, #1e4d46 100%);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .nav-btn.dice-btn:hover {
+      border-color: var(--dice-accent);
+    }
+
     .btn-state {
       font-size: 12px;
       font-weight: 500;
@@ -200,15 +209,40 @@
         <span id="state-private" class="btn-state">已锁定</span>
       </a>
     </div>
+
+    <!-- 功能 3：骰子 -->
+    <div class="feature-row">
+      <button
+        type="button"
+        id="lock-btn-dice"
+        class="lock-btn"
+        title="点击锁定或解锁骰子"
+        onclick="handleLockClick('dice')"
+      >🔒</button>
+      <a
+        href="dice.html"
+        class="nav-btn dice-btn"
+        onclick="return handleFeatureEnter(event, 'dice', 'dice.html')"
+      >
+        <span>🎲 骰子</span>
+        <span id="state-dice" class="btn-state">已锁定</span>
+      </a>
+    </div>
   </main>
 
   <script>
     const MASTER_PASSWORD = "333";
 
-    // 各独立功能锁的状态键名（默认均为锁定状态）
     const LOCK_KEYS = {
       gold: "works_lock_gold",
-      private: "works_lock_private"
+      private: "works_lock_private",
+      dice: "works_lock_dice"
+    };
+
+    const FEATURE_NAMES = {
+      gold: "金币交易所",
+      private: "私人内容集",
+      dice: "骰子"
     };
 
     function isUnlocked(featureKey) {
@@ -234,12 +268,6 @@
       return false;
     }
 
-    const FEATURE_NAMES = {
-      gold: "金币交易所",
-      private: "私人内容集"
-    };
-
-    // 点击按钮前方的锁图标：已解锁则直接上锁；已锁定则输入密码解锁
     function handleLockClick(featureKey) {
       if (isUnlocked(featureKey)) {
         setUnlocked(featureKey, false);
@@ -250,7 +278,6 @@
       }
     }
 
-    // 点击功能按钮：未解锁先输密码，通过后解锁并跳转
     function handleFeatureEnter(event, featureKey, targetUrl) {
       if (isUnlocked(featureKey)) {
         return true;
