@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>私人内容集</title>
+  <style>
+    :root {
+      --bg-main: #0f0f0f;
+      --bg-elevated: #1f1f1f;
+      --bg-hover: #2c2c2c;
+      --text-primary: #f1f1f1;
+      --text-secondary: #aaaaaa;
+      --accent-red: #ff0033;
+      --border-color: #303030;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    /* ================= 密码验证遮罩 ================= */
+    #auth-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 10, 10, 0.98);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+
+    .auth-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 36px 28px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .auth-box h2 {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .auth-box p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .auth-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: #121212;
+      color: #fff;
+      font-size: 16px;
+      text-align: center;
+      letter-spacing: 4px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    .auth-input:focus {
+      border-color: var(--accent-red);
+    }
+
+    .auth-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent-red);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .auth-btn:hover {
+      background: #d9002b;
+    }
+
+    .auth-error {
+      color: #ff4d4f;
+      font-size: 13px;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      color: #fff;
+    }
+
+    /* ================= 仿 YouTube 顶部导航 ================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(15, 15, 15, 0.95);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 700;
+      text-decoration: none;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .brand-icon {
+      background: var(--accent-red);
+      color: #fff;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .search-bar {
+      flex: 1;
+      max-width: 480px;
+      display: flex;
+    }
+
+    .search-bar input {
+      width: 100%;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: #121212;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-bar input:focus {
+      border-color: #3ea6ff;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .btn-pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn-pill:hover {
+      background: var(--bg-hover);
+    }
+
+    .btn-upload {
+      background: #fff;
+      color: #0f0f0f;
+      font-weight: 600;
+      border: none;
+    }
+
+    .btn-upload:hover {
+      background: #e2e2e2;
+    }
+
+    /* ================= 分类标签栏 ================= */
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      padding: 14px 24px;
+      overflow-x: auto;
+    }
+
+    .chip {
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 14px;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    .chip:hover {
+      background: var(--bg-hover);
+    }
+
+    .chip.active {
+      background: #fff;
+      color: #0f0f0f;
+      font-weight: 600;
+    }
+
+    /* ================= 媒体卡片网格 ================= */
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 24px 16px;
+      padding: 8px 24px 48px;
+    }
+
+    .media-card {
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .thumb-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #1c1c1c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .thumb-box img,
+    .thumb-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.25s ease;
+    }
+
+    .media-card:hover .thumb-box img,
+    .media-card:hover .thumb-box video {
+      transform: scale(1.03);
+    }
+
+    .audio-cover {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #2b1055, #7597de);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+    }
+
+    .badge-type {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, 0.82);
+      color: #fff;
+      font-size: 12px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    .card-info {
+      display: flex;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .card-meta h3 {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.4;
+      margin-bottom: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-meta p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* ================= 播放/预览弹窗 ================= */
+    #player-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 20px;
+    }
+
+    .modal-content {
+      background: var(--bg-elevated);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 900px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    .modal-media {
+      width: 100%;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-height: 75vh;
+    }
+
+    .modal-media video,
+    .modal-media img {
+      max-width: 100%;
+      max-height: 75vh;
+    }
+
+    .modal-media audio {
+      width: 90%;
+      margin: 48px 0;
+    }
+
+    .modal-footer {
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .modal-footer h3 {
+      font-size: 17px;
+    }
+
+    @media (max-width: 640px) {
+      .navbar {
+        flex-wrap: wrap;
+        padding: 10px 14px;
+      }
+      .search-bar {
+        order: 3;
+        max-width: 100%;
+        width: 100%;
+      }
+      .filter-bar, .media-grid {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 密码验证层 -->
+  <div id="auth-overlay">
+    <div class="auth-box">
+      <h2>🔒 私人内容集</h2>
+      <p>请输入访问密码以继续浏览</p>
+      <input type="password" id="pwd-input" class="auth-input" placeholder="输入密码" autofocus />
+      <button class="auth-btn" onclick="checkPassword()">进入页面</button>
+      <div id="auth-error" class="auth-error"></div>
+      <a href="index.html" class="back-link">← 返回主页</a>
+    </div>
+  </div>
+
+  <!-- 顶部导航栏 -->
+  <header class="navbar">
+    <a href="index.html" class="brand">
+      <span class="brand-icon">▶</span>
+      <span>私人内容集</span>
+    </a>
+
+    <div class="search-bar">
+      <input type="text" id="search-input" placeholder="搜索视频、相片或音频..." oninput="renderGrid()" />
+    </div>
+
+    <div class="nav-actions">
+      <label class="btn-pill btn-upload">
+        + 添加本地媒体
+        <input type="file" id="file-picker" accept="video/*,image/*,audio/*" multiple hidden onchange="handleLocalFiles(event)" />
+      </label>
+      <button class="btn-pill" onclick="lockPage()">锁定</button>
+      <a href="index.html" class="btn-pill">回主页</a>
+    </div>
+  </header>
+
+  <!-- 分类筛选栏 -->
+  <nav class="filter-bar">
+    <button class="chip active" data-type="all" onclick="setFilter('all', this)">全部</button>
+    <button class="chip" data-type="video" onclick="setFilter('video', this)">视频</button>
+    <button class="chip" data-type="image" onclick="setFilter('image', this)">相片</button>
+    <button class="chip" data-type="audio" onclick="setFilter('audio', this)">音频</button>
+  </nav>
+
+  <!-- 内容网格 -->
+  <main id="media-grid" class="media-grid"></main>
+
+  <!-- 播放弹窗 -->
+  <div id="player-modal" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div id="modal-media" class="modal-media"></div>
+      <div class="modal-footer">
+        <div>
+          <h3 id="modal-title"></h3>
+          <p id="modal-desc" style="color: var(--text-secondary); font-size: 13px; margin-top: 4px;"></p>
+        </div>
+        <button class="btn-pill" onclick="closeModal()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= 1. 密码配置 =================
+    const ACCESS_PASSWORD = "333";
+    const STORAGE_KEY = "private_gallery_unlocked";
+
+    function initAuth() {
+      if (sessionStorage.getItem(STORAGE_KEY) === "true") {
+        document.getElementById("auth-overlay").style.display = "none";
+      }
+    }
+
+    function checkPassword() {
+      const input = document.getElementById("pwd-input").value.trim();
+      const errorEl = document.getElementById("auth-error");
+      if (input === ACCESS_PASSWORD) {
+        sessionStorage.setItem(STORAGE_KEY, "true");
+        document.getElementById("auth-overlay").style.display = "none";
+        errorEl.textContent = "";
+      } else {
+        errorEl.textContent = "密码错误，请重试";
+        document.getElementById("pwd-input").value = "";
+      }
+    }
+
+    function lockPage() {
+      sessionStorage.removeItem(STORAGE_KEY);
+      document.getElementById("pwd-input").value = "";
+      document.getElementById("auth-overlay").style.display = "flex";
+    }
+
+    document.getElementById("pwd-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") checkPassword();
+    });
+
+    // ================= 2. 预设媒体数据（可替换为你的真实文件路径） =================
+    const mediaList = [
+      {
+        id: 1,
+        type: "video",
+        title: "示例视频：日常记录片段",
+        date: "2026-12-13",
+        // 替换为你的本地路径如 "./media/video1.mp4" 或网络地址
+        src: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+        thumb: ""
+      },
+      {
+        id: 2,
+        type: "image",
+        title: "示例相片：风景存档",
+        date: "2026-12-12",
+        src: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80",
+        thumb: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80"
+      },
+      {
+        id: 3,
+        type: "audio",
+        title: "示例音频：收藏纯音乐 / 录音备忘",
+        date: "2026-12-10",
+        src: "https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3",
+        thumb: ""
+      }
+    ];
+
+    let currentFilter = "all";
+
+    function setFilter(type, btn) {
+      currentFilter = type;
+      document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      btn.classList.add("active");
+      renderGrid();
+    }
+
+    // 支持直接从本地选择视频/图片/音频加入列表预览
+    function handleLocalFiles(event) {
+      const files = Array.from(event.target.files);
+      const today = new Date().toISOString().slice(0, 10);
+
+      files.forEach((file) => {
+        const url = URL.createObjectURL(file);
+        let type = "image";
+        if (file.type.startsWith("video/")) type = "video";
+        else if (file.type.startsWith("audio/")) type = "audio";
+
+        mediaList.unshift({
+          id: Date.now() + Math.random(),
+          type,
+          title: file.name,
+          date: today,
+          src: url,
+          thumb: type === "image" ? url : ""
+        });
+      });
+
+      renderGrid();
+      event.target.value = "";
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("media-grid");
+      const keyword = document.getElementById("search-input").value.trim().toLowerCase();
+
+      const filtered = mediaList.filter((item) => {
+        const matchType = currentFilter === "all" || item.type === currentFilter;
+        const matchText = item.title.toLowerCase().includes(keyword);
+        return matchType && matchText;
+      });
+
+      grid.innerHTML = filtered.map((item) => {
+        let thumbHtml = "";
+        let badgeText = "";
+        let icon = "";
+
+        if (item.type === "video") {
+          badgeText = "视频";
+          icon = "🎬";
+          thumbHtml = item.thumb
+            ? `<img src="${item.thumb}" alt="${item.title}" />`
+            : `<video src="${item.src}" muted preload="metadata"></video>`;
+        } else if (item.type === "image") {
+          badgeText = "相片";
+          icon = "🖼️";
+          thumbHtml = `<img src="${item.src}" alt="${item.title}" />`;
+        } else {
+          badgeText = "音频";
+          icon = "🎵";
+          thumbHtml = `<div class="audio-cover">🎵</div>`;
+        }
+
+        return `
+          <article class="media-card" onclick="openModal(${item.id})">
+            <div class="thumb-box">
+              ${thumbHtml}
+              <span class="badge-type">${badgeText}</span>
+            </div>
+            <div class="card-info">
+              <div class="avatar">${icon}</div>
+              <div class="card-meta">
+                <h3>${item.title}</h3>
+                <p>${badgeText} · ${item.date}</p>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function openModal(id) {
+      const item = mediaList.find((m) => m.id === id);
+      if (!item) return;
+
+      const mediaContainer = document.getElementById("modal-media");
+      document.getElementById("modal-title").textContent = item.title;
+      document.getElementById("modal-desc").textContent = `上传日期：${item.date}`;
+
+      if (item.type === "video") {
+        mediaContainer.innerHTML = `<video src="${item.src}" controls autoplay></video>`;
+      } else if (item.type === "image") {
+        mediaContainer.innerHTML = `<img src="${item.src}" alt="${item.title}" />`;
+      } else {
+        mediaContainer.innerHTML = `<audio src="${item.src}" controls autoplay></audio>`;
+      }
+
+      document.getElementById("player-modal").style.display = "flex";
+    }
+
+    function closeModal() {
+      document.getElementById("player-modal").style.display = "none";
+      document.getElementById("modal-media").innerHTML = "";
+    }
+
+    initAuth();
+    renderGrid();
+  </script>
+</body>
+</html>
