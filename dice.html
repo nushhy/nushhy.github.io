@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>六面骰 · 个人作品集合</title>
+  <style>
+    :root {
+      --forest-deep: #132a1c;
+      --forest-mid: #1f422d;
+      --forest-card: rgba(24, 52, 35, 0.92);
+      --leaf-accent: #4ade80;
+      --text-main: #ecfdf5;
+      --text-muted: #a7f3d0;
+      --border-soft: rgba(167, 243, 208, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(74, 222, 128, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(22, 101, 52, 0.35), transparent 50%),
+        linear-gradient(160deg, var(--forest-deep) 0%, #0b1911 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .dice-app {
+      width: 100%;
+      max-width: 680px;
+      background: var(--forest-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 22px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .top-bar h1 {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .back-btn {
+      text-decoration: none;
+      color: var(--text-main);
+      font-size: 13px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: rgba(11, 25, 17, 0.75);
+      transition: background 0.15s ease;
+    }
+
+    .back-btn:hover {
+      background: var(--forest-mid);
+    }
+
+    .control-panel {
+      background: rgba(11, 25, 17, 0.65);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .control-label {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .count-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .count-pill {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--forest-mid);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .count-pill:hover {
+      border-color: var(--leaf-accent);
+    }
+
+    .count-pill.active {
+      background: var(--leaf-accent);
+      color: #0b1911;
+      border-color: var(--leaf-accent);
+    }
+
+    .add-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(74, 222, 128, 0.5);
+      background: rgba(74, 222, 128, 0.15);
+      color: #86efac;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .add-btn:hover:not(:disabled) {
+      background: rgba(74, 222, 128, 0.25);
+    }
+
+    .add-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .dice-stage {
+      min-height: 170px;
+      background: rgba(11, 25, 17, 0.55);
+      border: 1px dashed var(--border-soft);
+      border-radius: 16px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+      gap: 16px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .die-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .die-face {
+      width: 68px;
+      height: 68px;
+      border-radius: 14px;
+      background: #f8fafc;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 -3px 0 #cbd5e1;
+      transition: transform 0.15s ease;
+    }
+
+    .die-face.rolling {
+      animation: shake 0.14s infinite alternate;
+    }
+
+    @keyframes shake {
+      from { transform: rotate(-10deg) scale(1.04); }
+      to { transform: rotate(10deg) scale(1.04); }
+    }
+
+    .die-index {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .roll-btn {
+      width: 100%;
+      padding: 15px 24px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      color: #062111;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.3);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .roll-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+
+    .roll-btn:active {
+      transform: translateY(0);
+    }
+
+    .result-summary {
+      background: rgba(11, 25, 17, 0.72);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .result-line {
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .result-meta {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <main class="dice-app">
+    <div class="top-bar">
+      <h1>🎲 六面骰（1 - 6）</h1>
+      <a href="index.html" class="back-btn">← 返回主页</a>
+    </div>
+
+    <section class="control-panel">
+      <div class="control-row">
+        <span class="control-label">选择骰子数量（1 ～ 10 颗，当前 <strong id="count-text">8</strong> 颗）：</span>
+        <button type="button" id="add-die-btn" class="add-btn" onclick="addDie()">+ 添加骰子</button>
+      </div>
+      <div id="count-pills" class="count-pills"></div>
+    </section>
+
+    <section id="dice-stage" class="dice-stage"></section>
+
+    <button type="button" id="roll-btn" class="roll-btn" onclick="rollDice()">
+      🎯 摇动骰子
+    </button>
+
+    <section class="result-summary">
+      <div id="result-values" class="result-line">当前结果：尚未摇动</div>
+      <div id="result-stats" class="result-meta">六面点数范围：1、2、3、4、5、6</div>
+    </section>
+  </main>
+
+  <script>
+    const MIN_DICE = 1;
+    const MAX_DICE = 10;
+    // 默认 8 颗六面骰，可自由切换 1～10 颗或点击“添加骰子”
+    let diceCount = 8;
+    let currentValues = Array.from({ length: diceCount }, () => 1);
+    let isRolling = false;
+
+    function randomSixFace() {
+      return Math.floor(Math.random() * 6) + 1;
+    }
+
+    function initCountPills() {
+      const container = document.getElementById("count-pills");
+      container.innerHTML = "";
+
+      for (let i = MIN_DICE; i <= MAX_DICE; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "count-pill" + (i === diceCount ? " active" : "");
+        btn.textContent = i;
+        btn.onclick = () => setDiceCount(i);
+        container.appendChild(btn);
+      }
+    }
+
+    function setDiceCount(newCount) {
+      if (isRolling) return;
+      diceCount = Math.max(MIN_DICE, Math.min(MAX_DICE, newCount));
+
+      if (currentValues.length < diceCount) {
+        while (currentValues.length < diceCount) {
+          currentValues.push(randomSixFace());
+        }
+      } else if (currentValues.length > diceCount) {
+        currentValues = currentValues.slice(0, diceCount);
+      }
+
+      syncControls();
+      renderDice(false);
+    }
+
+    function addDie() {
+      if (isRolling || diceCount >= MAX_DICE) return;
+      setDiceCount(diceCount + 1);
+    }
+
+    function syncControls() {
+      document.getElementById("count-text").textContent = diceCount;
+      document.getElementById("add-die-btn").disabled = diceCount >= MAX_DICE;
+
+      const pills = document.querySelectorAll(".count-pill");
+      pills.forEach((pill, idx) => {
+        pill.classList.toggle("active", idx + 1 === diceCount);
+      });
+    }
+
+    function renderDice(rollingState) {
+      const stage = document.getElementById("dice-stage");
+      stage.innerHTML = currentValues.map((val, idx) => `
+        <div class="die-item">
+          <div class="die-face ${rollingState ? "rolling" : ""}">${val}</div>
+          <span class="die-index">第 ${idx + 1} 颗</span>
+        </div>
+      `).join("");
+    }
+
+    function updateSummary(rolled = true) {
+      const valuesEl = document.getElementById("result-values");
+      const statsEl = document.getElementById("result-stats");
+
+      if (!rolled) {
+        valuesEl.textContent = `已准备 ${diceCount} 颗六面骰，点击下方「摇动骰子」查看结果`;
+        statsEl.textContent = "每颗点数范围：1、2、3、4、5、6";
+        return;
+      }
+
+      const sum = currentValues.reduce((acc, n) => acc + n, 0);
+      valuesEl.textContent = `摇出 ${currentValues.length} 颗结果：${currentValues.join("、")}`;
+      statsEl.textContent = `合计点数：${sum} ｜ 串联数字：${currentValues.join("")}`;
+    }
+
+    function rollDice() {
+      if (isRolling) return;
+      isRolling = true;
+      document.getElementById("roll-btn").disabled = true;
+
+      let ticks = 0;
+      const maxTicks = 8;
+
+      const timer = setInterval(() => {
+        currentValues = Array.from({ length: diceCount }, () => randomSixFace());
+        renderDice(true);
+        ticks++;
+
+        if (ticks >= maxTicks) {
+          clearInterval(timer);
+          currentValues = Array.from({ length: diceCount }, () => randomSixFace());
+          renderDice(false);
+          updateSummary(true);
+          isRolling = false;
+          document.getElementById("roll-btn").disabled = false;
+        }
+      }, 65);
+    }
+
+    initCountPills();
+    syncControls();
+    renderDice(false);
+    updateSummary(false);
+  </script>
+</body>
+</html>
