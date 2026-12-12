@@ -3,105 +3,81 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>金币买卖所</title>
+  <title>斯卡导航站</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-      background-color: #eef3ef; /* 林间晨雾浅绿背景 */
-      color: #1b2e23;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #1b3b2b 0%, #2d5a40 100%);
+      color: #f0f7f2;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-    }
-
-    /* 第一大部分：宽度 100% 的标题 */
-    .header-section {
-      width: 100%;
-      background-color: #1b4332; /* 深森林绿 */
-      color: #d8f3dc; /* 嫩叶浅绿文字 */
-      text-align: center;
-      padding: 28px 16px;
-      border-bottom: 4px solid #583101; /* 树皮深棕分隔线 */
-      box-shadow: 0 4px 12px rgba(27, 67, 50, 0.15);
-    }
-
-    .header-section h1 {
-      font-size: clamp(28px, 4vw, 44px);
-      font-weight: 700;
-      letter-spacing: 4px;
-    }
-
-    /* 第二大部分：居中容纳两个按钮 */
-    .action-section {
-      flex: 1;
-      width: 100%;
-      display: flex;
-      justify-content: center;
       align-items: center;
-      gap: 8vw; /* 两个按钮之间的间距 */
+      justify-content: center;
       padding: 20px;
     }
-
-    /* 两个按钮占屏幕长宽各 30% */
-    .btn {
-      width: 30vw;
-      height: 30vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+    .container {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
+      padding: 32px 24px;
       text-align: center;
-      font-size: clamp(20px, 3vw, 34px);
-      font-weight: 700;
-      letter-spacing: 2px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+    p.subtitle {
+      font-size: 14px;
+      color: #b8d4c2;
+      margin-bottom: 28px;
+    }
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .nav-btn {
+      display: block;
+      width: 100%;
+      padding: 16px 20px;
+      background: #4caf50;
+      color: #ffffff;
       text-decoration: none;
-      border-radius: 18px;
-      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      font-size: 18px;
+      font-weight: 600;
+      border-radius: 12px;
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 14px rgba(76, 175, 80, 0.35);
     }
-
-    .btn:active {
-      transform: scale(0.97);
+    .nav-btn:hover {
+      background: #43a047;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(76, 175, 80, 0.45);
     }
-
-    .btn:hover {
-      filter: brightness(1.06);
-    }
-
-    /* 左边：我要买币（茂密树冠绿） */
-    .btn-buy {
-      background-color: #2d6a4f;
-      color: #f4f9f5;
-      border: 3px solid #40916c;
-      box-shadow: 0 10px 24px rgba(45, 106, 79, 0.28);
-    }
-
-    /* 右边：我要卖币（原木树干棕） */
-    .btn-sell {
-      background-color: #6b4423;
-      color: #fdf8f2;
-      border: 3px solid #8c5a32;
-      box-shadow: 0 10px 24px rgba(107, 68, 35, 0.28);
+    .nav-btn:active {
+      transform: translateY(0);
     }
   </style>
 </head>
 <body>
-
-  <!-- 第一大部分：标题（100% 宽度） -->
-  <header class="header-section">
-    <h1>金币买卖所</h1>
-  </header>
-
-  <!-- 第二大部分：左右两个按钮（各占屏幕 30% 宽高） -->
-  <main class="action-section">
-    <a href="buy.html" class="btn btn-buy">我要买币</a>
-    <a href="sell.html" class="btn btn-sell">我要卖币</a>
-  </main>
-
+  <div class="container">
+    <h1>🌲 斯卡玩家服务中心</h1>
+    <p class="subtitle">请选择需要使用的功能模块</p>
+    
+    <div class="menu-list">
+      <!-- 核心入口按钮 -->
+      <a href="gold.html" class="nav-btn">💰 金币交易所</a>
+      
+      <!-- 以后有新功能，直接复制下面这行修改链接和文字即可 -->
+      <!-- <a href="other.html" class="nav-btn">🛠️ 其他功能</a> -->
+    </div>
+  </div>
 </body>
 </html>
-
