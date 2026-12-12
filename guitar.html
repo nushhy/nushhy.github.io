@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>弹尤克里里 · 个人作品集合</title>
+  <title>乐器工厂 · 个人作品集合</title>
   <style>
     :root {
       --forest-deep: #132a1c;
@@ -42,7 +42,7 @@
       padding: 20px;
     }
 
-    .uke-shell {
+    .factory-shell {
       width: 100%;
       max-width: 980px;
       background: var(--forest-card);
@@ -55,17 +55,27 @@
       gap: 16px;
     }
 
+    /* 顶部栏：左返回、中切换键、右标题 */
     .top-bar {
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
-      flex-wrap: wrap;
     }
 
-    .top-bar h1 {
-      font-size: 21px;
+    .top-left {
+      justify-self: start;
+    }
+
+    .top-center {
+      justify-self: center;
+    }
+
+    .top-right {
+      justify-self: end;
+      font-size: 18px;
       font-weight: 700;
+      white-space: nowrap;
     }
 
     .back-btn {
@@ -76,13 +86,70 @@
       border-radius: 999px;
       border: 1px solid var(--border-soft);
       background: rgba(11, 25, 17, 0.75);
+      white-space: nowrap;
     }
 
     .back-btn:hover {
       background: var(--forest-mid);
     }
 
-    /* 状态提示与扫弦栏 */
+    .switch-center-btn {
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(245, 158, 11, 0.65);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(74, 222, 128, 0.16));
+      color: #fef3c7;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.2);
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .switch-center-btn:hover {
+      border-color: #fde68a;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.36), rgba(74, 222, 128, 0.24));
+    }
+
+    .switch-center-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 乐器选择条（初次进入选乐器 & 随时跳选） */
+    .picker-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .inst-tab {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: rgba(11, 25, 17, 0.72);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      touch-action: manipulation;
+    }
+
+    .inst-tab:hover {
+      border-color: var(--leaf-accent);
+      color: var(--text-main);
+    }
+
+    .inst-tab.active {
+      background: var(--amber-accent);
+      border-color: #fef3c7;
+      color: #1c1003;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+    }
+
+    /* 状态提示与扫弦/滚奏栏 */
     .status-bar {
       display: flex;
       align-items: center;
@@ -110,7 +177,7 @@
       color: #fde68a;
       font-weight: 700;
       font-size: 14px;
-      min-width: 120px;
+      min-width: 130px;
       text-align: center;
     }
 
@@ -141,8 +208,8 @@
       transform: scale(0.97);
     }
 
-    /* 可视化尤克里里指板 */
-    .fretboard-wrap {
+    /* 演奏区 */
+    .stage-wrap {
       overflow-x: auto;
       border-radius: 16px;
       border: 1px solid rgba(245, 158, 11, 0.35);
@@ -152,15 +219,15 @@
       touch-action: none;
     }
 
-    .fretboard-grid {
+    .matrix-grid {
       min-width: 820px;
       display: grid;
-      grid-template-columns: 96px repeat(10, 1fr);
+      grid-template-columns: 98px repeat(10, 1fr);
       position: relative;
       touch-action: none;
     }
 
-    .fret-header {
+    .grid-header {
       text-align: center;
       font-size: 12px;
       font-weight: 700;
@@ -169,11 +236,11 @@
       border-bottom: 2px solid rgba(255, 255, 255, 0.16);
     }
 
-    .fret-header.nut-col {
+    .grid-header.nut-col {
       border-right: 4px solid #f8fafc;
     }
 
-    .string-label {
+    .row-label {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -185,19 +252,19 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
 
-    .fret-cell {
+    .pad-cell {
       position: relative;
       height: 58px;
       display: flex;
       align-items: center;
       justify-content: center;
-      border-right: 2px solid rgba(203, 213, 225, 0.45);
+      border-right: 2px solid rgba(203, 213, 225, 0.35);
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       cursor: pointer;
       touch-action: none;
     }
 
-    .fret-cell.nut-col {
+    .pad-cell.nut-col {
       border-right: 5px solid #f1f5f9;
       background: rgba(0, 0, 0, 0.22);
     }
@@ -220,7 +287,7 @@
       transition: box-shadow 0.1s ease, background 0.1s ease;
     }
 
-    .fret-cell.vibrating .string-wire {
+    .pad-cell.vibrating .string-wire {
       background: #fde047;
       box-shadow: 0 0 10px #f59e0b;
     }
@@ -228,9 +295,10 @@
     .key-node {
       position: relative;
       z-index: 2;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
+      min-width: 44px;
+      height: 42px;
+      padding: 0 6px;
+      border-radius: 12px;
       background: rgba(15, 23, 42, 0.84);
       border: 1.5px solid rgba(255, 255, 255, 0.25);
       color: #f8fafc;
@@ -238,32 +306,32 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      line-height: 1.05;
+      line-height: 1.08;
       pointer-events: none;
       transition: transform 0.06s ease, background 0.08s ease, box-shadow 0.08s ease;
     }
 
     .key-node .k-char {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
     }
 
     .key-node .k-note {
-      font-size: 9px;
+      font-size: 9.5px;
       color: #a7f3d0;
     }
 
-    .fret-cell.active .key-node,
-    .fret-cell.held .key-node {
+    .pad-cell.active .key-node,
+    .pad-cell.held .key-node {
       background: var(--amber-accent);
       border-color: #fef3c7;
       color: #1c1003;
-      transform: scale(1.14);
+      transform: scale(1.12);
       box-shadow: 0 0 18px var(--amber-glow), 0 0 6px #fff;
     }
 
-    .fret-cell.active .key-node .k-note,
-    .fret-cell.held .key-node .k-note {
+    .pad-cell.active .key-node .k-note,
+    .pad-cell.held .key-node .k-note {
       color: #1c1003;
       font-weight: 700;
     }
@@ -277,76 +345,179 @@
       color: var(--text-muted);
       line-height: 1.5;
     }
+
+    @media (max-width: 640px) {
+      .top-bar {
+        grid-template-columns: auto 1fr;
+      }
+      .top-right {
+        display: none;
+      }
+      .picker-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
   </style>
 </head>
 <body>
-  <main class="uke-shell">
+  <main class="factory-shell">
     <div class="top-bar">
-      <h1>🏝️ 全键盘尤克里里指板（GCEA）</h1>
-      <a href="index.html" class="back-btn">← 返回主页</a>
+      <div class="top-left">
+        <a href="index.html" class="back-btn">← 返回主页</a>
+      </div>
+      <div class="top-center">
+        <button id="center-switch-btn" type="button" class="switch-center-btn" onclick="cycleInstrument()">
+          🔄 切换乐器（当前：尤克里里）
+        </button>
+      </div>
+      <div class="top-right">🎹 乐器工厂</div>
     </div>
+
+    <!-- 乐器选择区 -->
+    <div id="picker-strip" class="picker-strip"></div>
 
     <div class="status-bar">
       <div class="now-playing">
-        <span>当前按品：</span>
+        <span>当前发声：</span>
         <span id="active-readout" class="badge-note">等待按键/触碰</span>
       </div>
-      <div class="strum-controls">
-        <button id="btn-strum-up" type="button" class="strum-btn" onclick="strum('up')">
-          ⬆ 向上扫弦 (Space)
-        </button>
-        <button id="btn-strum-down" type="button" class="strum-btn" onclick="strum('down')">
-          ⬇ 向下扫弦 (Command / Enter)
-        </button>
-      </div>
+      <div id="strum-controls" class="strum-controls"></div>
     </div>
 
-    <div class="fretboard-wrap">
-      <div id="fretboard-grid" class="fretboard-grid"></div>
+    <div class="stage-wrap">
+      <div id="matrix-grid" class="matrix-grid"></div>
     </div>
 
-    <div class="legend-row">
-      <span>• 四弦全覆盖：<strong>1~0</strong>(1弦 A4) / <strong>Q~P</strong>(2弦 E4) / <strong>A~;</strong>(3弦 C4) / <strong>Z~/</strong>(4弦 G4) 对应 <strong>0~9品</strong></span>
-      <span>• 扫弦：<strong>空格</strong> 向上扫弦（1→4弦），<strong>Command</strong> 向下扫弦（4→1弦）；手机支持<strong>点按与划弦</strong></span>
-    </div>
+    <div id="legend-row" class="legend-row"></div>
   </main>
 
   <script>
-    // 尤克里里标准 GCEA 调弦（从上到下：1弦 A4, 2弦 E4, 3弦 C4, 4弦 G4）
-    const STRINGS = [
-      {
-        stringNum: 1,
-        name: "1弦 A4",
-        openFreq: 440.00,
-        wireHeight: 1.5,
-        keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
-      },
-      {
-        stringNum: 2,
-        name: "2弦 E4",
-        openFreq: 329.63,
-        wireHeight: 1.9,
-        keys: ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"]
-      },
-      {
-        stringNum: 3,
-        name: "3弦 C4",
-        openFreq: 261.63,
-        wireHeight: 2.3,
-        keys: ["A", "S", "D", "F", "G", "H", "J", "K", "L", ";"]
-      },
-      {
-        stringNum: 4,
-        name: "4弦 G4",
-        openFreq: 392.00,
-        wireHeight: 2.0,
-        keys: ["Z", "X", "C", "V", "B", "N", "M", ",", ".", "/"]
-      }
+    const ROWS_KEYS = [
+      ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+      ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+      ["A", "S", "D", "F", "G", "H", "J", "K", "L", ";"],
+      ["Z", "X", "C", "V", "B", "N", "M", ",", ".", "/"]
     ];
 
     const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-    const INLAY_FRETS = new Set([3, 5, 7]);
+    const INSTRUMENTS_ORDER = ["ukulele", "drums", "recorder", "marimba"];
 
+    // 尤克里里 GCEA 调弦
+    const UKE_STRINGS = [
+      { label: "1弦 A4", openFreq: 440.00, wireHeight: 1.5 },
+      { label: "2弦 E4", openFreq: 329.63, wireHeight: 1.9 },
+      { label: "3弦 C4", openFreq: 261.63, wireHeight: 2.3 },
+      { label: "4弦 G4", openFreq: 392.00, wireHeight: 2.0 }
+    ];
+
+    // 架子鼓 4 排 × 10 键配置
+    const DRUM_ROWS = [
+      {
+        label: "镲片组",
+        pads: [
+          { name: "闭合踩镲", type: "hhClosed" },
+          { name: "闭合踩镲", type: "hhClosed" },
+          { name: "开放踩镲", type: "hhOpen" },
+          { name: "开放踩镲", type: "hhOpen" },
+          { name: "吊镲 Crash", type: "crash" },
+          { name: "吊镲 Crash", type: "crash" },
+          { name: "骑镲 Ride", type: "ride" },
+          { name: "骑镲 Ride", type: "ride" },
+          { name: "溅音 Splash", type: "splash" },
+          { name: "中国镲", type: "china" }
+        ]
+      },
+      {
+        label: "鼓腔核心",
+        pads: [
+          { name: "底鼓 Kick", type: "kick" },
+          { name: "重底鼓", type: "kickDeep" },
+          { name: "军鼓 Snare", type: "snare" },
+          { name: "响弦军鼓", type: "snareTight" },
+          { name: "边击 Rim", type: "rim" },
+          { name: "拍手 Clap", type: "clap" },
+          { name: "牛铃 Bell", type: "cowbell" },
+          { name: "木鱼 Block", type: "woodblock" },
+          { name: "沙锤 Shaker", type: "shaker" },
+          { name: "军鼓滚奏", type: "snareRoll" }
+        ]
+      },
+      {
+        label: "通鼓组",
+        pads: [
+          { name: "高音通鼓", type: "tomHigh" },
+          { name: "高音通鼓", type: "tomHigh" },
+          { name: "中音通鼓", type: "tomMid" },
+          { name: "中音通鼓", type: "tomMid" },
+          { name: "落地通鼓", type: "tomLow" },
+          { name: "落地通鼓", type: "tomLow" },
+          { name: "低音通鼓", type: "tomFloor" },
+          { name: "低音通鼓", type: "tomFloor" },
+          { name: "电子鼓", type: "tomSub" },
+          { name: "鼓边敲击", type: "rim" }
+        ]
+      },
+      {
+        label: "律动组合",
+        pads: [
+          { name: "底鼓+踩镲", type: "comboKickHat" },
+          { name: "军鼓+踩镲", type: "comboSnareHat" },
+          { name: "双跳底鼓", type: "kickDouble" },
+          { name: "开闭踩镲", type: "hhOpen" },
+          { name: "低音拍手", type: "clap" },
+          { name: "节奏牛铃", type: "cowbell" },
+          { name: "高音木鱼", type: "woodblock" },
+          { name: "清脆踩镲", type: "hhClosed" },
+          { name: "开场吊镲", type: "crash" },
+          { name: "结尾重击", type: "comboFinish" }
+        ]
+      }
+    ];
+
+    // 竖笛 4 排音阶（第1行中音、第2行高音、第3行低音、第4行半音）
+    const RECORDER_ROWS = [
+      { label: "中音区 C5", notes: ["C5", "D5", "E5", "F5", "G5", "A5", "B5", "C6", "D6", "E6"] },
+      { label: "高音区 G5", notes: ["G5", "A5", "B5", "C6", "D6", "E6", "F6", "G6", "A6", "B6"] },
+      { label: "低音区 C4", notes: ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5"] },
+      { label: "半音/变化", notes: ["C#5", "D#5", "F#5", "G#5", "A#5", "C#6", "D#6", "F#6", "G#6", "A#6"] }
+    ];
+
+    // 马林巴琴 4 排音阶（从高到低排布，方便键盘上下配合）
+    const MARIMBA_ROWS = [
+      { label: "高音木琴", notes: ["G5", "A5", "B5", "C6", "D6", "E6", "F6", "G6", "A6", "C7"] },
+      { label: "中高音区", notes: ["C5", "D5", "E5", "F5", "G5", "A5", "B5", "C6", "D6", "E6"] },
+      { label: "中音木琴", notes: ["F4", "G4", "A4", "B4", "C5", "D5", "E5", "F5", "G5", "A5"] },
+      { label: "低音共鸣", notes: ["C3", "D3", "E3", "F3", "G3", "A3", "B3", "C4", "D4", "E4"] }
+    ];
+
+    const INSTRUMENT_META = {
+      ukulele: {
+        name: "尤克里里",
+        icon: "🏝️",
+        hintLeft: "四行 0~9 品：<strong>1~0</strong>(1弦 A4) / <strong>Q~P</strong>(2弦 E4) / <strong>A~;</strong>(3弦 C4) / <strong>Z~/</strong>(4弦 G4)",
+        hintRight: "<strong>空格</strong>向上扫弦，<strong>Command</strong>向下扫弦；手机支持<strong>点按与划弦</strong>"
+      },
+      drums: {
+        name: "架子鼓",
+        icon: "🥁",
+        hintLeft: "四行打击乐：<strong>1~0</strong>镲片组 / <strong>Q~P</strong>鼓腔核心 / <strong>A~;</strong>通鼓组 / <strong>Z~/</strong>律动组合",
+        hintRight: "<strong>空格</strong>来一段基础节奏，<strong>Command</strong>重击开场；手机支持<strong>点按与划鼓</strong>"
+      },
+      recorder: {
+        name: "竖笛",
+        icon: "🪈",
+        hintLeft: "四行音区：<strong>1~0</strong>中音区 / <strong>Q~P</strong>高音区 / <strong>A~;</strong>低音区 / <strong>Z~/</strong>半音变化",
+        hintRight: "按住键或触屏发声，松开停止吹奏；支持手机<strong>点按与划音</strong>"
+      },
+      marimba: {
+        name: "马林巴琴",
+        icon: "🪵",
+        hintLeft: "四行琴键：<strong>1~0</strong>高音区 / <strong>Q~P</strong>中高音 / <strong>A~;</strong>中音区 / <strong>Z~/</strong>低音共鸣",
+        hintRight: "<strong>空格</strong>上行滚奏，<strong>Command</strong>下行滚奏；手机支持<strong>点按与划键</strong>"
+      }
+    };
+
+    let currentInstrument = "ukulele";
     const keyMap = new Map();
     const heldKeys = new Set();
     const stringActiveFret = [0, 0, 0, 0];
@@ -356,6 +527,7 @@
     let lastSweptTime = 0;
 
     let audioCtx = null;
+    const activeSustainedVoices = new Map();
 
     function getAudioContext() {
       if (!audioCtx) {
@@ -366,6 +538,15 @@
         audioCtx.resume();
       }
       return audioCtx;
+    }
+
+    function noteToFreq(noteStr) {
+      const match = /^([A-G]#?)(-?\d)$/.exec(noteStr);
+      if (!match) return 440;
+      const semitone = NOTE_NAMES.indexOf(match[1]);
+      const octave = Number(match[2]);
+      const midi = (octave + 1) * 12 + semitone;
+      return 440 * Math.pow(2, (midi - 69) / 12);
     }
 
     function fretToFreq(openFreq, fret) {
@@ -379,8 +560,18 @@
       return `${note}${octave}`;
     }
 
-    // 尼龙弦拨弦合成（偏柔和温暖的尤克里里质感）
-    function pluckFreq(freq, duration = 1.35) {
+    function createNoiseBuffer(ctx, duration = 0.5) {
+      const len = Math.max(1, Math.floor(ctx.sampleRate * duration));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      return buf;
+    }
+
+    // 1. 尤克里里拨弦合成
+    function pluckUkulele(freq, duration = 1.35) {
       const ctx = getAudioContext();
       const sampleRate = ctx.sampleRate;
       const length = Math.max(2, Math.floor(sampleRate / freq));
@@ -411,6 +602,262 @@
       source.start();
     }
 
+    // 2. 架子鼓合成
+    function triggerDrumType(type) {
+      const ctx = getAudioContext();
+      const now = ctx.currentTime;
+
+      const playKick = (startFreq = 145, endFreq = 42, dur = 0.28, vol = 0.75) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur * 0.7);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      };
+
+      const playSnare = (dur = 0.18, vol = 0.45, hpFreq = 950) => {
+        const noise = ctx.createBufferSource();
+        noise.buffer = createNoiseBuffer(ctx, dur);
+        const filter = ctx.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = hpFreq;
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(vol, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(ctx.destination);
+        noise.start(now);
+
+        const body = ctx.createOscillator();
+        const bGain = ctx.createGain();
+        body.type = "triangle";
+        body.frequency.setValueAtTime(190, now);
+        body.frequency.exponentialRampToValueAtTime(95, now + 0.08);
+        bGain.gain.setValueAtTime(vol * 0.7, now);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        body.connect(bGain);
+        bGain.connect(ctx.destination);
+        body.start(now);
+        body.stop(now + 0.1);
+      };
+
+      const playHat = (dur = 0.07, vol = 0.25, freq = 7500) => {
+        const noise = ctx.createBufferSource();
+        noise.buffer = createNoiseBuffer(ctx, dur + 0.05);
+        const filter = ctx.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = freq;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+      };
+
+      const playTom = (f0, f1, dur = 0.22, vol = 0.5) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(f1, now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      };
+
+      switch (type) {
+        case "kick":
+          playKick(145, 42, 0.28, 0.78);
+          break;
+        case "kickDeep":
+          playKick(125, 34, 0.36, 0.85);
+          break;
+        case "kickDouble":
+          playKick(145, 42, 0.14, 0.72);
+          setTimeout(() => playKick(145, 42, 0.18, 0.72), 110);
+          break;
+        case "snare":
+          playSnare(0.18, 0.45, 950);
+          break;
+        case "snareTight":
+          playSnare(0.12, 0.42, 1400);
+          break;
+        case "snareRoll":
+          [0, 65, 130, 195].forEach((ms, idx) => {
+            setTimeout(() => playSnare(0.11, 0.26 + idx * 0.06, 1100), ms);
+          });
+          break;
+        case "hhClosed":
+          playHat(0.06, 0.25, 7600);
+          break;
+        case "hhOpen":
+          playHat(0.28, 0.28, 6500);
+          break;
+        case "crash":
+          playHat(0.75, 0.34, 4500);
+          break;
+        case "ride":
+          playHat(0.38, 0.2, 5600);
+          playTom(540, 510, 0.12, 0.12);
+          break;
+        case "splash":
+          playHat(0.32, 0.26, 6800);
+          break;
+        case "china":
+          playHat(0.55, 0.3, 3800);
+          playTom(310, 220, 0.18, 0.18);
+          break;
+        case "rim":
+          playTom(480, 290, 0.05, 0.42);
+          playHat(0.03, 0.18, 2600);
+          break;
+        case "clap":
+          [0, 22, 44].forEach((ms) => {
+            setTimeout(() => playSnare(0.09, 0.22, 1300), ms);
+          });
+          break;
+        case "cowbell":
+          playTom(540, 535, 0.16, 0.32);
+          playTom(810, 805, 0.16, 0.25);
+          break;
+        case "woodblock":
+          playTom(860, 740, 0.08, 0.38);
+          break;
+        case "shaker":
+          playHat(0.09, 0.18, 8200);
+          break;
+        case "tomHigh":
+          playTom(220, 115, 0.2, 0.52);
+          break;
+        case "tomMid":
+          playTom(165, 88, 0.24, 0.55);
+          break;
+        case "tomLow":
+          playTom(122, 62, 0.28, 0.58);
+          break;
+        case "tomFloor":
+          playTom(95, 48, 0.34, 0.62);
+          break;
+        case "tomSub":
+          playTom(110, 38, 0.36, 0.65);
+          break;
+        case "comboKickHat":
+          playKick(145, 42, 0.24, 0.72);
+          playHat(0.06, 0.22, 7600);
+          break;
+        case "comboSnareHat":
+          playSnare(0.16, 0.42, 950);
+          playHat(0.06, 0.22, 7600);
+          break;
+        case "comboFinish":
+          playKick(140, 40, 0.32, 0.75);
+          playHat(0.5, 0.28, 4600);
+          break;
+        default:
+          playHat(0.07, 0.22, 7000);
+      }
+    }
+
+    // 3. 竖笛持续音色（支持按住吹奏与松开停止）
+    function startRecorderNote(voiceId, freq) {
+      stopRecorderNote(voiceId);
+      const ctx = getAudioContext();
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+
+      const overtone = ctx.createOscillator();
+      overtone.type = "triangle";
+      overtone.frequency.setValueAtTime(freq * 2, now);
+
+      const overGain = ctx.createGain();
+      overGain.gain.setValueAtTime(0.12, now);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(Math.min(3200, freq * 4.5), now);
+
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.001, now);
+      masterGain.gain.linearRampToValueAtTime(0.32, now + 0.035);
+
+      osc.connect(filter);
+      overtone.connect(overGain);
+      overGain.connect(filter);
+      filter.connect(masterGain);
+      masterGain.connect(ctx.destination);
+
+      osc.start(now);
+      overtone.start(now);
+
+      activeSustainedVoices.set(voiceId, { osc, overtone, masterGain, ctx });
+    }
+
+    function stopRecorderNote(voiceId) {
+      const voice = activeSustainedVoices.get(voiceId);
+      if (!voice) return;
+      const now = voice.ctx.currentTime;
+      try {
+        voice.masterGain.gain.cancelScheduledValues(now);
+        voice.masterGain.gain.setValueAtTime(Math.max(0.001, voice.masterGain.gain.value), now);
+        voice.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+        voice.osc.stop(now + 0.07);
+        voice.overtone.stop(now + 0.07);
+      } catch (_) {}
+      activeSustainedVoices.delete(voiceId);
+    }
+
+    function stopAllRecorderNotes() {
+      Array.from(activeSustainedVoices.keys()).forEach((id) => stopRecorderNote(id));
+    }
+
+    // 4. 马林巴琴木质共鸣音色
+    function playMarimba(freq, duration = 0.75) {
+      const ctx = getAudioContext();
+      const now = ctx.currentTime;
+
+      const fund = ctx.createOscillator();
+      fund.type = "sine";
+      fund.frequency.setValueAtTime(freq, now);
+
+      const harmonic = ctx.createOscillator();
+      harmonic.type = "sine";
+      harmonic.frequency.setValueAtTime(freq * 4, now);
+
+      const harmGain = ctx.createGain();
+      harmGain.gain.setValueAtTime(0.16, now);
+      harmGain.gain.exponentialRampToValueAtTime(0.0008, now + Math.min(0.14, duration * 0.25));
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.001, now);
+      env.gain.linearRampToValueAtTime(0.5, now + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      fund.connect(env);
+      harmonic.connect(harmGain);
+      harmGain.connect(env);
+      env.connect(ctx.destination);
+
+      fund.start(now);
+      harmonic.start(now);
+      fund.stop(now + duration + 0.02);
+      harmonic.stop(now + duration + 0.02);
+    }
+
     function normalizeKey(e) {
       const code = e.code;
       if (code.startsWith("Digit")) return code.replace("Digit", "");
@@ -422,50 +869,131 @@
       return e.key.toUpperCase();
     }
 
-    function buildFretboard() {
-      const grid = document.getElementById("fretboard-grid");
-      let html = `<div class="fret-header">琴弦 \\ 品位</div>`;
-      for (let f = 0; f < 10; f++) {
-        html += `<div class="fret-header ${f === 0 ? "nut-col" : ""}">${f === 0 ? "0 (空弦)" : f + " 品"}</div>`;
+    function renderPickerAndControls() {
+      const meta = INSTRUMENT_META[currentInstrument];
+      document.getElementById("center-switch-btn").textContent =
+        `🔄 切换乐器（当前：${meta.name}）`;
+
+      document.getElementById("picker-strip").innerHTML = INSTRUMENTS_ORDER.map((key) => {
+        const m = INSTRUMENT_META[key];
+        return `
+          <button
+            type="button"
+            class="inst-tab ${key === currentInstrument ? "active" : ""}"
+            onclick="selectInstrument('${key}')"
+          >${m.icon} ${m.name}</button>
+        `;
+      }).join("");
+
+      const strumBox = document.getElementById("strum-controls");
+      if (currentInstrument === "ukulele") {
+        strumBox.innerHTML = `
+          <button id="btn-action-up" type="button" class="strum-btn" onclick="triggerSpecialAction('up')">⬆ 向上扫弦 (Space)</button>
+          <button id="btn-action-down" type="button" class="strum-btn" onclick="triggerSpecialAction('down')">⬇ 向下扫弦 (Command)</button>
+        `;
+      } else if (currentInstrument === "marimba") {
+        strumBox.innerHTML = `
+          <button id="btn-action-up" type="button" class="strum-btn" onclick="triggerSpecialAction('up')">⬆ 上行滚键 (Space)</button>
+          <button id="btn-action-down" type="button" class="strum-btn" onclick="triggerSpecialAction('down')">⬇ 下行滚键 (Command)</button>
+        `;
+      } else if (currentInstrument === "drums") {
+        strumBox.innerHTML = `
+          <button id="btn-action-up" type="button" class="strum-btn" onclick="triggerSpecialAction('up')">🥁 试听律动 (Space)</button>
+          <button id="btn-action-down" type="button" class="strum-btn" onclick="triggerSpecialAction('down')">💥 重击开场 (Command)</button>
+        `;
+      } else {
+        strumBox.innerHTML = `
+          <button id="btn-action-up" type="button" class="strum-btn" onclick="triggerSpecialAction('up')">🪈 试听音阶 (Space)</button>
+          <button id="btn-action-down" type="button" class="strum-btn" onclick="triggerSpecialAction('down')">⏹ 停止吹奏 (Command)</button>
+        `;
       }
 
-      STRINGS.forEach((str, sIdx) => {
-        html += `<div class="string-label"><span>${str.name}</span></div>`;
+      document.getElementById("legend-row").innerHTML = `
+        <span>• ${meta.hintLeft}</span>
+        <span>• ${meta.hintRight}</span>
+      `;
+    }
 
-        for (let fret = 0; fret < 10; fret++) {
-          const keyChar = str.keys[fret];
-          const freq = fretToFreq(str.openFreq, fret);
-          const noteName = freqToNoteName(freq);
+    function buildMatrix() {
+      keyMap.clear();
+      heldKeys.clear();
+      stringActiveFret.fill(0);
+      stopAllRecorderNotes();
 
-          keyMap.set(keyChar, { stringIdx: sIdx, fret });
+      const grid = document.getElementById("matrix-grid");
+      let headerFirst = "行 \\ 键位";
+      let colHeaders = [];
 
-          const showInlay = INLAY_FRETS.has(fret) && sIdx === 1;
+      if (currentInstrument === "ukulele") {
+        headerFirst = "琴弦 \\ 品位";
+        for (let f = 0; f < 10; f++) {
+          colHeaders.push({ text: f === 0 ? "0 (空弦)" : `${f} 品`, nut: f === 0 });
+        }
+      } else {
+        for (let c = 0; c < 10; c++) {
+          colHeaders.push({ text: `第 ${c + 1} 键`, nut: false });
+        }
+      }
+
+      let html = `<div class="grid-header">${headerFirst}</div>`;
+      colHeaders.forEach((h) => {
+        html += `<div class="grid-header ${h.nut ? "nut-col" : ""}">${h.text}</div>`;
+      });
+
+      for (let r = 0; r < 4; r++) {
+        let rowTitle = "";
+        if (currentInstrument === "ukulele") rowTitle = UKE_STRINGS[r].label;
+        if (currentInstrument === "drums") rowTitle = DRUM_ROWS[r].label;
+        if (currentInstrument === "recorder") rowTitle = RECORDER_ROWS[r].label;
+        if (currentInstrument === "marimba") rowTitle = MARIMBA_ROWS[r].label;
+
+        html += `<div class="row-label"><span>${rowTitle}</span></div>`;
+
+        for (let c = 0; c < 10; c++) {
+          const keyChar = ROWS_KEYS[r][c];
+          keyMap.set(keyChar, { row: r, col: c });
+
+          let subText = "";
+          if (currentInstrument === "ukulele") {
+            const freq = fretToFreq(UKE_STRINGS[r].openFreq, c);
+            subText = freqToNoteName(freq);
+          } else if (currentInstrument === "drums") {
+            subText = DRUM_ROWS[r].pads[c].name;
+          } else if (currentInstrument === "recorder") {
+            subText = RECORDER_ROWS[r].notes[c];
+          } else if (currentInstrument === "marimba") {
+            subText = MARIMBA_ROWS[r].notes[c];
+          }
+
           const displayKey = keyChar === "/" ? "/ (?)" : keyChar;
+          const showWire = currentInstrument === "ukulele";
+          const wireHeight = showWire ? UKE_STRINGS[r].wireHeight : 0;
+          const showInlay = showWire && (c === 3 || c === 5 || c === 7) && r === 1;
 
           html += `
             <div
-              id="cell-${sIdx}-${fret}"
-              data-sidx="${sIdx}"
-              data-fret="${fret}"
-              class="fret-cell ${fret === 0 ? "nut-col" : ""}"
+              id="cell-${r}-${c}"
+              data-r="${r}"
+              data-c="${c}"
+              class="pad-cell ${currentInstrument === "ukulele" && c === 0 ? "nut-col" : ""}"
             >
               ${showInlay ? `<span class="inlay-dot"></span>` : ""}
-              <span class="string-wire" style="height:${str.wireHeight}px;"></span>
+              ${showWire ? `<span class="string-wire" style="height:${wireHeight}px;"></span>` : ""}
               <div class="key-node">
                 <span class="k-char">${displayKey}</span>
-                <span class="k-note">${noteName}</span>
+                <span class="k-note">${subText}</span>
               </div>
             </div>
           `;
         }
-      });
+      }
 
       grid.innerHTML = html;
       bindTouchAndPointerEvents();
     }
 
-    function highlightCell(stringIdx, fret, persistHeld = false) {
-      const cell = document.getElementById(`cell-${stringIdx}-${fret}`);
+    function highlightCell(r, c, persistHeld = false, duration = 180) {
+      const cell = document.getElementById(`cell-${r}-${c}`);
       if (!cell) return;
 
       cell.classList.add("active");
@@ -473,142 +1001,240 @@
         cell.classList.add("held");
       }
 
-      for (let f = 0; f < 10; f++) {
-        const c = document.getElementById(`cell-${stringIdx}-${f}`);
-        if (c) c.classList.add("vibrating");
-      }
-
-      setTimeout(() => {
-        cell.classList.remove("active");
+      if (currentInstrument === "ukulele") {
         for (let f = 0; f < 10; f++) {
-          const c = document.getElementById(`cell-${stringIdx}-${f}`);
-          if (c) c.classList.remove("vibrating");
+          const lineCell = document.getElementById(`cell-${r}-${f}`);
+          if (lineCell) lineCell.classList.add("vibrating");
         }
-      }, 180);
-    }
-
-    function updateReadout(stringIdx, fret) {
-      const str = STRINGS[stringIdx];
-      const freq = fretToFreq(str.openFreq, fret);
-      const note = freqToNoteName(freq);
-      document.getElementById("active-readout").textContent =
-        `${str.stringNum}弦 · ${fret === 0 ? "空弦" : fret + "品"} (${note})`;
-    }
-
-    function triggerCell(stringIdx, fret, updateHeldFret = true) {
-      const str = STRINGS[stringIdx];
-      const freq = fretToFreq(str.openFreq, fret);
-      pluckFreq(freq);
-
-      if (updateHeldFret) {
-        stringActiveFret[stringIdx] = fret;
       }
 
-      highlightCell(stringIdx, fret, heldKeys.size > 0);
-      updateReadout(stringIdx, fret);
-    }
-
-    function playCellFromElement(el) {
-      if (!el || !el.dataset || el.dataset.sidx === undefined) return;
-      const sIdx = Number(el.dataset.sidx);
-      const fret = Number(el.dataset.fret);
-      const cellKey = `${sIdx}-${fret}`;
-      const now = performance.now();
-
-      if (cellKey === lastSweptCellKey && now - lastSweptTime < 90) {
-        return;
+      if (duration > 0) {
+        setTimeout(() => {
+          cell.classList.remove("active");
+          if (currentInstrument === "ukulele") {
+            for (let f = 0; f < 10; f++) {
+              const lineCell = document.getElementById(`cell-${r}-${f}`);
+              if (lineCell) lineCell.classList.remove("vibrating");
+            }
+          }
+        }, duration);
       }
-      lastSweptCellKey = cellKey;
-      lastSweptTime = now;
-
-      getAudioContext();
-      triggerCell(sIdx, fret, true);
     }
 
-    function bindTouchAndPointerEvents() {
-      const grid = document.getElementById("fretboard-grid");
+    function triggerPad(r, c, sourceId = null, updateHeldFret = true) {
+      if (currentInstrument === "ukulele") {
+        const str = UKE_STRINGS[r];
+        const freq = fretToFreq(str.openFreq, c);
+        pluckUkulele(freq);
+        if (updateHeldFret) stringActiveFret[r] = c;
+        highlightCell(r, c, heldKeys.size > 0, 180);
+        document.getElementById("active-readout").textContent =
+          `${str.label} · ${c === 0 ? "空弦" : c + "品"} (${freqToNoteName(freq)})`;
+      } else if (currentInstrument === "drums") {
+        const pad = DRUM_ROWS[r].pads[c];
+        triggerDrumType(pad.type);
+        highlightCell(r, c, false, 150);
+        document.getElementById("active-readout").textContent = `🥁 ${pad.name}`;
+      } else if (currentInstrument === "recorder") {
+        const note = RECORDER_ROWS[r].notes[c];
+        const freq = noteToFreq(note);
+        const voiceId = sourceId || `pad-${r}-${c}`;
+        startRecorderNote(voiceId, freq);
+        highlightCell(r, c, true, 0);
+        document.getElementById("active-readout").textContent = `🪈 竖笛 · ${note}`;
+      } else if (currentInstrument === "marimba") {
+        const note = MARIMBA_ROWS[r].notes[c];
+        playMarimba(noteToFreq(note));
+        highlightCell(r, c, false, 180);
+        document.getElementById("active-readout").textContent = `🪵 马林巴 · ${note}`;
+      }
+    }
 
-      grid.addEventListener("pointerdown", (e) => {
-        if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
-        getAudioContext();
-        isPointerSweeping = true;
-        lastSweptCellKey = "";
-        const cell = e.target.closest(".fret-cell");
+    function releasePad(r, c, sourceId = null) {
+      if (currentInstrument === "recorder") {
+        const voiceId = sourceId || `pad-${r}-${c}`;
+        stopRecorderNote(voiceId);
+        const cell = document.getElementById(`cell-${r}-${c}`);
         if (cell) {
-          playCellFromElement(cell);
+          cell.classList.remove("active");
+          cell.classList.remove("held");
         }
-      });
-
-      grid.addEventListener("pointermove", (e) => {
-        if (!isPointerSweeping) return;
-        const targetEl = document.elementFromPoint(e.clientX, e.clientY);
-        const cell = targetEl ? targetEl.closest(".fret-cell") : null;
-        if (cell) {
-          playCellFromElement(cell);
-        }
-      });
-
-      window.addEventListener("pointerup", () => {
-        isPointerSweeping = false;
-        lastSweptCellKey = "";
-      });
-
-      window.addEventListener("pointercancel", () => {
-        isPointerSweeping = false;
-        lastSweptCellKey = "";
-      });
+      }
     }
 
     function recomputeHeldFrets() {
-      document.querySelectorAll(".fret-cell.held").forEach((el) => el.classList.remove("held"));
+      if (currentInstrument !== "ukulele") return;
+      document.querySelectorAll(".pad-cell.held").forEach((el) => el.classList.remove("held"));
       stringActiveFret.fill(0);
 
       heldKeys.forEach((k) => {
         const mapping = keyMap.get(k);
         if (!mapping) return;
-        const { stringIdx, fret } = mapping;
-        if (fret >= stringActiveFret[stringIdx]) {
-          stringActiveFret[stringIdx] = fret;
+        const { row, col } = mapping;
+        if (col >= stringActiveFret[row]) {
+          stringActiveFret[row] = col;
         }
-        const cell = document.getElementById(`cell-${stringIdx}-${fret}`);
+        const cell = document.getElementById(`cell-${row}-${col}`);
         if (cell) cell.classList.add("held");
       });
     }
 
-    // 扫弦：up = 从1弦到4弦（向上扫）；down = 从4弦到1弦（向下扫）
-    function strum(direction) {
+    function triggerSpecialAction(direction) {
       getAudioContext();
-      const order = direction === "up" ? [0, 1, 2, 3] : [3, 2, 1, 0];
-      const btnId = direction === "up" ? "btn-strum-up" : "btn-strum-down";
+      const btnId = direction === "up" ? "btn-action-up" : "btn-action-down";
       const btn = document.getElementById(btnId);
       if (btn) {
         btn.classList.add("flash");
         setTimeout(() => btn.classList.remove("flash"), 160);
       }
 
-      document.getElementById("active-readout").textContent =
-        direction === "up" ? "⬆ 向上扫弦 (1→4弦)" : "⬇ 向下扫弦 (4→1弦)";
+      if (currentInstrument === "ukulele") {
+        const order = direction === "up" ? [0, 1, 2, 3] : [3, 2, 1, 0];
+        document.getElementById("active-readout").textContent =
+          direction === "up" ? "⬆ 向上扫弦 (1→4弦)" : "⬇ 向下扫弦 (4→1弦)";
+        order.forEach((sIdx, step) => {
+          const fret = stringActiveFret[sIdx] || 0;
+          setTimeout(() => {
+            const str = UKE_STRINGS[sIdx];
+            pluckUkulele(fretToFreq(str.openFreq, fret));
+            highlightCell(sIdx, fret, heldKeys.has(ROWS_KEYS[sIdx][fret]), 180);
+          }, step * 38);
+        });
+      } else if (currentInstrument === "marimba") {
+        const cols = direction === "up" ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+        document.getElementById("active-readout").textContent =
+          direction === "up" ? "⬆ 上行滚键" : "⬇ 下行滚键";
+        cols.forEach((cIdx, step) => {
+          setTimeout(() => {
+            const note = MARIMBA_ROWS[1].notes[cIdx];
+            playMarimba(noteToFreq(note), 0.55);
+            highlightCell(1, cIdx, false, 160);
+          }, step * 65);
+        });
+      } else if (currentInstrument === "drums") {
+        if (direction === "down") {
+          triggerDrumType("comboFinish");
+          document.getElementById("active-readout").textContent = "💥 重击开场";
+          return;
+        }
+        document.getElementById("active-readout").textContent = "🥁 基础鼓点循环";
+        const pattern = [
+          { t: 0, type: "comboKickHat", r: 3, c: 0 },
+          { t: 160, type: "hhClosed", r: 0, c: 0 },
+          { t: 320, type: "comboSnareHat", r: 3, c: 1 },
+          { t: 480, type: "hhClosed", r: 0, c: 0 }
+        ];
+        pattern.forEach((p) => {
+          setTimeout(() => {
+            triggerDrumType(p.type);
+            highlightCell(p.r, p.c, false, 140);
+          }, p.t);
+        });
+      } else if (currentInstrument === "recorder") {
+        if (direction === "down") {
+          stopAllRecorderNotes();
+          document.querySelectorAll(".pad-cell.active, .pad-cell.held").forEach((el) => {
+            el.classList.remove("active");
+            el.classList.remove("held");
+          });
+          document.getElementById("active-readout").textContent = "⏹ 已停止吹奏";
+          return;
+        }
+        document.getElementById("active-readout").textContent = "🪈 试听中音音阶";
+        [0, 1, 2, 3, 4].forEach((idx, step) => {
+          const vid = `demo-${idx}`;
+          setTimeout(() => {
+            startRecorderNote(vid, noteToFreq(RECORDER_ROWS[0].notes[idx]));
+            highlightCell(0, idx, false, 160);
+            setTimeout(() => stopRecorderNote(vid), 170);
+          }, step * 190);
+        });
+      }
+    }
 
-      order.forEach((sIdx, step) => {
-        const fret = stringActiveFret[sIdx] || 0;
-        setTimeout(() => {
-          const str = STRINGS[sIdx];
-          pluckFreq(fretToFreq(str.openFreq, fret));
-          highlightCell(sIdx, fret, heldKeys.has(str.keys[fret]));
-        }, step * 38);
+    function selectInstrument(instKey) {
+      if (!INSTRUMENT_META[instKey]) return;
+      currentInstrument = instKey;
+      document.getElementById("active-readout").textContent =
+        `${INSTRUMENT_META[instKey].icon} ${INSTRUMENT_META[instKey].name}已就绪`;
+      renderPickerAndControls();
+      buildMatrix();
+    }
+
+    function cycleInstrument() {
+      const idx = INSTRUMENTS_ORDER.indexOf(currentInstrument);
+      const next = INSTRUMENTS_ORDER[(idx + 1) % INSTRUMENTS_ORDER.length];
+      selectInstrument(next);
+    }
+
+    function bindTouchAndPointerEvents() {
+      const grid = document.getElementById("matrix-grid");
+      let activeTouchVoiceId = null;
+
+      grid.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+        getAudioContext();
+        isPointerSweeping = true;
+        lastSweptCellKey = "";
+        const cell = e.target.closest(".pad-cell");
+        if (cell) {
+          const r = Number(cell.dataset.r);
+          const c = Number(cell.dataset.c);
+          lastSweptCellKey = `${r}-${c}`;
+          lastSweptTime = performance.now();
+          activeTouchVoiceId = `pointer-${e.pointerId}`;
+          triggerPad(r, c, activeTouchVoiceId, true);
+        }
       });
+
+      grid.addEventListener("pointermove", (e) => {
+        if (!isPointerSweeping) return;
+        const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+        const cell = targetEl ? targetEl.closest(".pad-cell") : null;
+        if (!cell) return;
+
+        const r = Number(cell.dataset.r);
+        const c = Number(cell.dataset.c);
+        const cellKey = `${r}-${c}`;
+        const now = performance.now();
+
+        if (cellKey === lastSweptCellKey && now - lastSweptTime < 85) return;
+        lastSweptCellKey = cellKey;
+        lastSweptTime = now;
+
+        if (currentInstrument === "recorder" && activeTouchVoiceId) {
+          stopRecorderNote(activeTouchVoiceId);
+        }
+        triggerPad(r, c, activeTouchVoiceId, true);
+      });
+
+      const endPointer = () => {
+        if (currentInstrument === "recorder" && activeTouchVoiceId) {
+          stopRecorderNote(activeTouchVoiceId);
+          document.querySelectorAll(".pad-cell.active, .pad-cell.held").forEach((el) => {
+            el.classList.remove("active");
+            el.classList.remove("held");
+          });
+        }
+        activeTouchVoiceId = null;
+        isPointerSweeping = false;
+        lastSweptCellKey = "";
+      };
+
+      window.addEventListener("pointerup", endPointer);
+      window.addEventListener("pointercancel", endPointer);
     }
 
     window.addEventListener("keydown", (e) => {
       if (e.code === "Space") {
         e.preventDefault();
-        if (!e.repeat) strum("up");
+        if (!e.repeat) triggerSpecialAction("up");
         return;
       }
 
       if (e.key === "Meta" || e.code === "MetaLeft" || e.code === "MetaRight" || e.code === "Enter") {
         e.preventDefault();
-        if (!e.repeat) strum("down");
+        if (!e.repeat) triggerSpecialAction("down");
         return;
       }
 
@@ -618,9 +1244,13 @@
       if (keyMap.has(k)) {
         e.preventDefault();
         heldKeys.add(k);
-        const { stringIdx, fret } = keyMap.get(k);
-        recomputeHeldFrets();
-        triggerCell(stringIdx, fret, false);
+        const { row, col } = keyMap.get(k);
+        if (currentInstrument === "ukulele") {
+          recomputeHeldFrets();
+          triggerPad(row, col, `key-${k}`, false);
+        } else {
+          triggerPad(row, col, `key-${k}`, true);
+        }
       }
     });
 
@@ -628,18 +1258,32 @@
       const k = normalizeKey(e);
       if (heldKeys.has(k)) {
         heldKeys.delete(k);
-        recomputeHeldFrets();
+        const mapping = keyMap.get(k);
+        if (mapping) {
+          releasePad(mapping.row, mapping.col, `key-${k}`);
+        }
+        if (currentInstrument === "ukulele") {
+          recomputeHeldFrets();
+        }
       }
     });
 
     window.addEventListener("blur", () => {
       heldKeys.clear();
-      recomputeHeldFrets();
+      stopAllRecorderNotes();
+      document.querySelectorAll(".pad-cell.active, .pad-cell.held").forEach((el) => {
+        el.classList.remove("active");
+        el.classList.remove("held");
+      });
+      if (currentInstrument === "ukulele") {
+        recomputeHeldFrets();
+      }
       isPointerSweeping = false;
       lastSweptCellKey = "";
     });
 
-    buildFretboard();
+    renderPickerAndControls();
+    buildMatrix();
   </script>
 </body>
 </html>
