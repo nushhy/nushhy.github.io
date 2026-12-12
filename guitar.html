@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>弹吉他 · 个人作品集合</title>
+  <title>弹尤克里里 · 个人作品集合</title>
   <style>
     :root {
       --forest-deep: #132a1c;
@@ -42,7 +42,7 @@
       padding: 20px;
     }
 
-    .guitar-shell {
+    .uke-shell {
       width: 100%;
       max-width: 980px;
       background: var(--forest-card);
@@ -110,7 +110,7 @@
       color: #fde68a;
       font-weight: 700;
       font-size: 14px;
-      min-width: 110px;
+      min-width: 120px;
       text-align: center;
     }
 
@@ -141,7 +141,7 @@
       transform: scale(0.97);
     }
 
-    /* 可视化吉他指板 */
+    /* 可视化尤克里里指板 */
     .fretboard-wrap {
       overflow-x: auto;
       border-radius: 16px;
@@ -155,12 +155,11 @@
     .fretboard-grid {
       min-width: 820px;
       display: grid;
-      grid-template-columns: 92px repeat(10, 1fr);
+      grid-template-columns: 96px repeat(10, 1fr);
       position: relative;
       touch-action: none;
     }
 
-    /* 品格标号行 */
     .fret-header {
       text-align: center;
       font-size: 12px;
@@ -174,7 +173,6 @@
       border-right: 4px solid #f8fafc;
     }
 
-    /* 琴弦行 */
     .string-label {
       display: flex;
       align-items: center;
@@ -183,13 +181,13 @@
       font-size: 12px;
       font-weight: 700;
       color: #e2e8f0;
-      height: 52px;
+      height: 58px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .fret-cell {
       position: relative;
-      height: 52px;
+      height: 58px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -199,13 +197,11 @@
       touch-action: none;
     }
 
-    /* 第0品（琴枕）加粗 */
     .fret-cell.nut-col {
       border-right: 5px solid #f1f5f9;
       background: rgba(0, 0, 0, 0.22);
     }
 
-    /* 指板品记圆点（3, 5, 7, 9品） */
     .inlay-dot {
       position: absolute;
       width: 10px;
@@ -215,7 +211,6 @@
       pointer-events: none;
     }
 
-    /* 贯穿琴弦线 */
     .string-wire {
       position: absolute;
       left: 0;
@@ -230,12 +225,11 @@
       box-shadow: 0 0 10px #f59e0b;
     }
 
-    /* 键位按压圆点 */
     .key-node {
       position: relative;
       z-index: 2;
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       background: rgba(15, 23, 42, 0.84);
       border: 1.5px solid rgba(255, 255, 255, 0.25);
@@ -259,7 +253,6 @@
       color: #a7f3d0;
     }
 
-    /* 当前按下/激活高亮 */
     .fret-cell.active .key-node,
     .fret-cell.held .key-node {
       background: var(--amber-accent);
@@ -275,12 +268,6 @@
       font-weight: 700;
     }
 
-    .fret-cell.open-only .key-node {
-      width: 34px;
-      height: 34px;
-      opacity: 0.72;
-    }
-
     .legend-row {
       display: flex;
       justify-content: space-between;
@@ -293,9 +280,9 @@
   </style>
 </head>
 <body>
-  <main class="guitar-shell">
+  <main class="uke-shell">
     <div class="top-bar">
-      <h1>🎸 全键盘吉他指板</h1>
+      <h1>🏝️ 全键盘尤克里里指板（GCEA）</h1>
       <a href="index.html" class="back-btn">← 返回主页</a>
     </div>
 
@@ -319,66 +306,51 @@
     </div>
 
     <div class="legend-row">
-      <span>• 触屏：直接在指板上<strong>点按</strong>拨弦，或按住手指<strong>划过琴弦/品格</strong>连续发声</span>
-      <span>• 键盘：<strong>1~0</strong>(1弦) / <strong>Q~P</strong>(2弦) / <strong>A~;</strong>(3弦) / <strong>Z~/</strong>(4弦) 对应 <strong>0~9品</strong>；<strong>空格</strong>向上扫弦，<strong>Command</strong>向下扫弦</span>
+      <span>• 四弦全覆盖：<strong>1~0</strong>(1弦 A4) / <strong>Q~P</strong>(2弦 E4) / <strong>A~;</strong>(3弦 C4) / <strong>Z~/</strong>(4弦 G4) 对应 <strong>0~9品</strong></span>
+      <span>• 扫弦：<strong>空格</strong> 向上扫弦（1→4弦），<strong>Command</strong> 向下扫弦（4→1弦）；手机支持<strong>点按与划弦</strong></span>
     </div>
   </main>
 
   <script>
-    // 从上到下（第1弦细弦 -> 第6弦粗弦）
+    // 尤克里里标准 GCEA 调弦（从上到下：1弦 A4, 2弦 E4, 3弦 C4, 4弦 G4）
     const STRINGS = [
       {
         stringNum: 1,
-        name: "1弦 E4",
-        openFreq: 329.63,
-        wireHeight: 1.4,
+        name: "1弦 A4",
+        openFreq: 440.00,
+        wireHeight: 1.5,
         keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
       },
       {
         stringNum: 2,
-        name: "2弦 B3",
-        openFreq: 246.94,
-        wireHeight: 1.8,
+        name: "2弦 E4",
+        openFreq: 329.63,
+        wireHeight: 1.9,
         keys: ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"]
       },
       {
         stringNum: 3,
-        name: "3弦 G3",
-        openFreq: 196.00,
-        wireHeight: 2.2,
+        name: "3弦 C4",
+        openFreq: 261.63,
+        wireHeight: 2.3,
         keys: ["A", "S", "D", "F", "G", "H", "J", "K", "L", ";"]
       },
       {
         stringNum: 4,
-        name: "4弦 D3",
-        openFreq: 146.83,
-        wireHeight: 2.7,
+        name: "4弦 G4",
+        openFreq: 392.00,
+        wireHeight: 2.0,
         keys: ["Z", "X", "C", "V", "B", "N", "M", ",", ".", "/"]
-      },
-      {
-        stringNum: 5,
-        name: "5弦 A2",
-        openFreq: 110.00,
-        wireHeight: 3.2,
-        keys: []
-      },
-      {
-        stringNum: 6,
-        name: "6弦 E2",
-        openFreq: 82.41,
-        wireHeight: 3.8,
-        keys: []
       }
     ];
 
     const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-    const INLAY_FRETS = new Set([3, 5, 7, 9]);
+    const INLAY_FRETS = new Set([3, 5, 7]);
 
     const keyMap = new Map();
     const heldKeys = new Set();
-    const stringActiveFret = [0, 0, 0, 0, 0, 0];
+    const stringActiveFret = [0, 0, 0, 0];
 
-    // 触屏/指针划弦状态追踪
     let isPointerSweeping = false;
     let lastSweptCellKey = "";
     let lastSweptTime = 0;
@@ -407,8 +379,8 @@
       return `${note}${octave}`;
     }
 
-    // Karplus-Strong 拨弦合成
-    function pluckFreq(freq, duration = 1.45) {
+    // 尼龙弦拨弦合成（偏柔和温暖的尤克里里质感）
+    function pluckFreq(freq, duration = 1.35) {
       const ctx = getAudioContext();
       const sampleRate = ctx.sampleRate;
       const length = Math.max(2, Math.floor(sampleRate / freq));
@@ -419,7 +391,7 @@
         data[i] = Math.random() * 2 - 1;
       }
       for (let i = length; i < data.length; i++) {
-        data[i] = 0.994 * 0.5 * (data[i - length] + data[i - length + 1]);
+        data[i] = 0.992 * 0.5 * (data[i - length] + data[i - length + 1]);
       }
 
       const source = ctx.createBufferSource();
@@ -427,10 +399,10 @@
 
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.value = Math.min(4400, freq * 8.5);
+      filter.frequency.value = Math.min(3400, freq * 6.5);
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.42, ctx.currentTime);
+      gain.gain.setValueAtTime(0.45, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
 
       source.connect(filter);
@@ -461,15 +433,13 @@
         html += `<div class="string-label"><span>${str.name}</span></div>`;
 
         for (let fret = 0; fret < 10; fret++) {
-          const keyChar = str.keys[fret] || "";
+          const keyChar = str.keys[fret];
           const freq = fretToFreq(str.openFreq, fret);
           const noteName = freqToNoteName(freq);
 
-          if (keyChar) {
-            keyMap.set(keyChar, { stringIdx: sIdx, fret });
-          }
+          keyMap.set(keyChar, { stringIdx: sIdx, fret });
 
-          const showInlay = INLAY_FRETS.has(fret) && sIdx === 2;
+          const showInlay = INLAY_FRETS.has(fret) && sIdx === 1;
           const displayKey = keyChar === "/" ? "/ (?)" : keyChar;
 
           html += `
@@ -477,18 +447,14 @@
               id="cell-${sIdx}-${fret}"
               data-sidx="${sIdx}"
               data-fret="${fret}"
-              class="fret-cell ${fret === 0 ? "nut-col" : ""} ${!keyChar ? "open-only" : ""}"
+              class="fret-cell ${fret === 0 ? "nut-col" : ""}"
             >
               ${showInlay ? `<span class="inlay-dot"></span>` : ""}
               <span class="string-wire" style="height:${str.wireHeight}px;"></span>
-              ${
-                keyChar || fret === 0
-                  ? `<div class="key-node">
-                      <span class="k-char">${keyChar ? displayKey : "空"}</span>
-                      <span class="k-note">${noteName}</span>
-                    </div>`
-                  : ""
-              }
+              <div class="key-node">
+                <span class="k-char">${displayKey}</span>
+                <span class="k-note">${noteName}</span>
+              </div>
             </div>
           `;
         }
@@ -609,10 +575,10 @@
       });
     }
 
-    // 扫弦：up = 从1弦到6弦（向上扫）；down = 从6弦到1弦（向下扫）
+    // 扫弦：up = 从1弦到4弦（向上扫）；down = 从4弦到1弦（向下扫）
     function strum(direction) {
       getAudioContext();
-      const order = direction === "up" ? [0, 1, 2, 3, 4, 5] : [5, 4, 3, 2, 1, 0];
+      const order = direction === "up" ? [0, 1, 2, 3] : [3, 2, 1, 0];
       const btnId = direction === "up" ? "btn-strum-up" : "btn-strum-down";
       const btn = document.getElementById(btnId);
       if (btn) {
@@ -621,7 +587,7 @@
       }
 
       document.getElementById("active-readout").textContent =
-        direction === "up" ? "⬆ 向上扫弦 (1→6弦)" : "⬇ 向下扫弦 (6→1弦)";
+        direction === "up" ? "⬆ 向上扫弦 (1→4弦)" : "⬇ 向下扫弦 (4→1弦)";
 
       order.forEach((sIdx, step) => {
         const fret = stringActiveFret[sIdx] || 0;
@@ -629,7 +595,7 @@
           const str = STRINGS[sIdx];
           pluckFreq(fretToFreq(str.openFreq, fret));
           highlightCell(sIdx, fret, heldKeys.has(str.keys[fret]));
-        }, step * 36);
+        }, step * 38);
       });
     }
 
