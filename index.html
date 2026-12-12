@@ -12,7 +12,7 @@
       --leaf-accent: #4ade80;
       --gold-accent: #facc15;
       --dice-accent: #38bdf8;
-      --guitar-accent: #f59e0b;
+      --uke-accent: #f59e0b;
       --text-main: #ecfdf5;
       --text-muted: #a7f3d0;
       --border-soft: rgba(167, 243, 208, 0.22);
@@ -152,13 +152,13 @@
       border-color: var(--dice-accent);
     }
 
-    .nav-btn.guitar-btn {
+    .nav-btn.uke-btn {
       background: linear-gradient(135deg, #1b3d2c 0%, #3d2c18 100%);
       border-color: rgba(245, 158, 11, 0.45);
     }
 
-    .nav-btn.guitar-btn:hover {
-      border-color: var(--guitar-accent);
+    .nav-btn.uke-btn:hover {
+      border-color: var(--uke-accent);
     }
 
     .btn-state {
@@ -239,22 +239,22 @@
       </a>
     </div>
 
-    <!-- 功能 4：弹吉他 -->
+    <!-- 功能 4：Ukulele -->
     <div class="feature-row">
       <button
         type="button"
-        id="lock-btn-guitar"
+        id="lock-btn-uke"
         class="lock-btn"
-        title="点击锁定或解锁弹吉他"
-        onclick="handleLockClick('guitar')"
+        title="点击锁定或解锁 Ukulele"
+        onclick="handleLockClick('uke')"
       >🔒</button>
       <a
         href="guitar.html"
-        class="nav-btn guitar-btn"
-        onclick="return handleFeatureEnter(event, 'guitar', 'guitar.html')"
+        class="nav-btn uke-btn"
+        onclick="return handleFeatureEnter(event, 'uke', 'guitar.html')"
       >
-        <span>🎸 弹吉他</span>
-        <span id="state-guitar" class="btn-state">已锁定</span>
+        <span>🏝️ Ukulele</span>
+        <span id="state-uke" class="btn-state">已锁定</span>
       </a>
     </div>
   </main>
@@ -266,14 +266,14 @@
       gold: "works_lock_gold",
       private: "works_lock_private",
       dice: "works_lock_dice",
-      guitar: "works_lock_guitar"
+      uke: "works_lock_uke"
     };
 
     const FEATURE_NAMES = {
       gold: "金币交易所",
       private: "私人内容集",
       dice: "骰子",
-      guitar: "弹吉他"
+      uke: "Ukulele"
     };
 
     function isUnlocked(featureKey) {
