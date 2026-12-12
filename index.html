@@ -1,36 +1,257 @@
-<!-- 私人内容集入口按钮 -->
-<div class="private-entry-wrapper">
-  <a href="private.html" class="private-entry-btn">
-    <span>🔒 私人内容集</span>
-  </a>
-</div>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>斯卡玩家服务中心</title>
+  <style>
+    :root {
+      --forest-deep: #132a1c;
+      --forest-mid: #1f422d;
+      --forest-card: rgba(24, 52, 35, 0.88);
+      --leaf-accent: #4ade80;
+      --leaf-hover: #22c55e;
+      --gold-accent: #facc15;
+      --lock-warn: #f97316;
+      --text-main: #ecfdf5;
+      --text-muted: #a7f3d0;
+      --border-soft: rgba(167, 243, 208, 0.2);
+    }
 
-<style>
-  .private-entry-wrapper {
-    display: flex;
-    justify-content: center;
-    margin: 32px auto;
-    padding: 0 16px;
-  }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-  .private-entry-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 28px;
-    background-color: #ff0033;
-    color: #ffffff;
-    font-size: 16px;
-    font-weight: 600;
-    text-decoration: none;
-    border-radius: 999px;
-    box-shadow: 0 4px 14px rgba(255, 0, 51, 0.3);
-    transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-  }
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(74, 222, 128, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(22, 101, 52, 0.35), transparent 50%),
+        linear-gradient(160deg, var(--forest-deep) 0%, #0b1911 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
 
-  .private-entry-btn:hover {
-    background-color: #d9002b;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 18px rgba(255, 0, 51, 0.4);
-  }
-</style>
+    .portal-container {
+      width: 100%;
+      max-width: 460px;
+      background: var(--forest-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 32px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .portal-header {
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .portal-tag {
+      display: inline-block;
+      font-size: 12px;
+      color: var(--leaf-accent);
+      background: rgba(74, 222, 128, 0.12);
+      border: 1px solid rgba(74, 222, 128, 0.3);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .portal-header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    /* 交易锁状态栏 */
+    .lock-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(11, 25, 17, 0.72);
+      border: 1px solid var(--border-soft);
+      font-size: 13px;
+    }
+
+    .lock-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+    }
+
+    .lock-status.locked {
+      color: #fdba74;
+      font-weight: 600;
+    }
+
+    .lock-toggle-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: var(--forest-mid);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .lock-toggle-btn:hover {
+      background: #2b593e;
+    }
+
+    /* 导航按钮组 */
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 18px;
+      border-radius: 14px;
+      text-decoration: none;
+      color: var(--text-main);
+      font-size: 16px;
+      font-weight: 600;
+      border: 1px solid var(--border-soft);
+      background: var(--forest-mid);
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+
+    .nav-btn:hover {
+      transform: translateY(-2px);
+      background: #28543a;
+      border-color: var(--leaf-accent);
+    }
+
+    .nav-btn.gold-btn {
+      border-color: rgba(250, 204, 21, 0.45);
+    }
+
+    .nav-btn.gold-btn:hover {
+      border-color: var(--gold-accent);
+    }
+
+    .nav-btn.private-btn {
+      background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%);
+      border-color: rgba(74, 222, 128, 0.45);
+    }
+
+    .nav-btn.is-disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      border-color: rgba(249, 115, 22, 0.6);
+    }
+
+    .nav-btn.is-disabled:hover {
+      transform: none;
+    }
+
+    .btn-arrow {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="portal-container">
+    <div class="portal-header">
+      <div class="portal-tag">🌲 森林入口 · 服务导航</div>
+      <h1>斯卡玩家服务中心</h1>
+    </div>
+
+    <!-- 斯卡金币交易锁控制条（默认密码 333） -->
+    <div class="lock-bar">
+      <div id="trade-lock-status" class="lock-status">
+        <span>🔓 金币交易锁：未锁定</span>
+      </div>
+      <button type="button" class="lock-toggle-btn" onclick="toggleTradeLock()">
+        切换锁定
+      </button>
+    </div>
+
+    <!-- 1. 原有金币交易所入口 -->
+    <a id="gold-link" href="gold.html" class="nav-btn gold-btn" onclick="return handleGoldClick(event)">
+      <span>💰 金币交易所</span>
+      <span class="btn-arrow">前往 →</span>
+    </a>
+
+    <!-- 2. 新增私人内容集按钮（跳转 private.html，密码 333） -->
+    <a href="private.html" class="nav-btn private-btn">
+      <span>🔒 私人内容集</span>
+      <span class="btn-arrow">进入 →</span>
+    </a>
+  </main>
+
+  <script>
+    const ACCESS_CODE = "333";
+    const TRADE_LOCK_KEY = "sk_gold_trade_locked";
+
+    function isTradeLocked() {
+      return localStorage.getItem(TRADE_LOCK_KEY) === "true";
+    }
+
+    function renderLockUI() {
+      const locked = isTradeLocked();
+      const statusEl = document.getElementById("trade-lock-status");
+      const goldLink = document.getElementById("gold-link");
+
+      if (locked) {
+        statusEl.className = "lock-status locked";
+        statusEl.innerHTML = "<span>🔐 金币交易锁：已锁定</span>";
+        goldLink.classList.add("is-disabled");
+      } else {
+        statusEl.className = "lock-status";
+        statusEl.innerHTML = "<span>🔓 金币交易锁：未锁定</span>";
+        goldLink.classList.remove("is-disabled");
+      }
+    }
+
+    function toggleTradeLock() {
+      const code = prompt("请输入密码（默认 333）以切换金币交易锁状态：");
+      if (code === null) return;
+      if (code.trim() !== ACCESS_CODE) {
+        alert("密码错误，无法更改交易锁状态。");
+        return;
+      }
+      const nextState = !isTradeLocked();
+      localStorage.setItem(TRADE_LOCK_KEY, String(nextState));
+      renderLockUI();
+    }
+
+    function handleGoldClick(event) {
+      if (!isTradeLocked()) return true;
+      event.preventDefault();
+      const code = prompt("金币交易锁已开启，请输入解锁密码（默认 333）进入金币交易所：");
+      if (code === null) return false;
+      if (code.trim() === ACCESS_CODE) {
+        localStorage.setItem(TRADE_LOCK_KEY, "false");
+        renderLockUI();
+        window.location.href = "gold.html";
+      } else {
+        alert("密码错误，仍处于锁定状态。");
+      }
+      return false;
+    }
+
+    renderLockUI();
+  </script>
+</body>
+</html>
