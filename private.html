@@ -598,7 +598,6 @@
       setStatus(`正在彻底删除：${item.title}...`);
 
       try {
-        // 1. 若文件在 Supabase Storage 中，先删除存储桶里的文件对象
         const objectPath = extractStorageObjectPath(item.src);
         if (objectPath) {
           const storageRes = await fetch(
@@ -617,7 +616,6 @@
           }
         }
 
-        // 2. 删除数据库表中的记录
         const dbRes = await fetch(
           `${SUPABASE_URL}/rest/v1/${MEDIA_TABLE}?id=eq.${encodeURIComponent(String(item.id))}`,
           {
@@ -625,14 +623,19 @@
             headers: {
               "apikey": SUPABASE_ANON_KEY,
               "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-              "Prefer": "return=minimal"
+              "Prefer": "return=representation"
             }
           }
         );
 
         if (!dbRes.ok) {
           const errText = await dbRes.text();
-          throw new Error(`数据库记录删除失败 (${dbRes.status})：${errText}`);
+          throw new Error(`数据库删除失败 (${dbRes.status})：${errText}`);
+        }
+
+        const deletedRows = await dbRes.json();
+        if (!Array.isArray(deletedRows) || deletedRows.length === 0) {
+          throw new Error("数据库未删除任何行（请检查 Supabase 的 DELETE RLS 策略是否已生效）。");
         }
 
         cloudMediaList = cloudMediaList.filter((m) => String(m.id) !== String(id));
@@ -640,6 +643,8 @@
         setStatus(`已彻底删除“${item.title}”`);
       } catch (err) {
         setStatus(err.message, true);
+        window.alert(err.message);
+        await loadCloudMedia();
       }
     }
 
