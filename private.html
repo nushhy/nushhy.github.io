@@ -610,7 +610,7 @@
               }
             }
           );
-          if (!storageRes.ok) {
+          if (!storageRes.ok && storageRes.status !== 404) {
             const errText = await storageRes.text();
             throw new Error(`存储文件删除失败 (${storageRes.status})：${errText}`);
           }
