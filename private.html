@@ -28,94 +28,7 @@
       min-height: 100vh;
     }
 
-    /* ================= 密码验证遮罩 ================= */
-    #auth-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(10, 10, 10, 0.98);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 9999;
-      padding: 20px;
-    }
-
-    .auth-box {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-color);
-      border-radius: 16px;
-      padding: 36px 28px;
-      width: 100%;
-      max-width: 360px;
-      text-align: center;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
-    }
-
-    .auth-box h2 {
-      font-size: 20px;
-      margin-bottom: 8px;
-    }
-
-    .auth-box p {
-      font-size: 13px;
-      color: var(--text-secondary);
-      margin-bottom: 20px;
-    }
-
-    .auth-input {
-      width: 100%;
-      padding: 12px 16px;
-      border-radius: 10px;
-      border: 1px solid var(--border-color);
-      background: #121212;
-      color: #fff;
-      font-size: 16px;
-      text-align: center;
-      letter-spacing: 4px;
-      margin-bottom: 14px;
-      outline: none;
-    }
-
-    .auth-input:focus {
-      border-color: var(--accent-red);
-    }
-
-    .auth-btn {
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 10px;
-      background: var(--accent-red);
-      color: #fff;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .auth-btn:hover {
-      background: #d9002b;
-    }
-
-    .auth-error {
-      color: #ff4d4f;
-      font-size: 13px;
-      margin-top: 10px;
-      min-height: 18px;
-    }
-
-    .back-link {
-      display: inline-block;
-      margin-top: 14px;
-      font-size: 13px;
-      color: var(--text-secondary);
-      text-decoration: none;
-    }
-
-    .back-link:hover {
-      color: #fff;
-    }
-
-    /* ================= 仿 YouTube 顶部导航 ================= */
+    /* ================= 顶部导航 ================= */
     .navbar {
       position: sticky;
       top: 0;
@@ -192,22 +105,18 @@
       background: var(--bg-hover);
     }
 
-    .btn-upload {
-      background: #fff;
-      color: #0f0f0f;
-      font-weight: 600;
-      border: none;
-    }
-
-    .btn-upload:hover {
-      background: #e2e2e2;
+    .status-banner {
+      padding: 0 24px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      min-height: 20px;
     }
 
     /* ================= 分类标签栏 ================= */
     .filter-bar {
       display: flex;
       gap: 10px;
-      padding: 14px 24px;
+      padding: 12px 24px 8px;
       overflow-x: auto;
     }
 
@@ -238,7 +147,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 24px 16px;
-      padding: 8px 24px 48px;
+      padding: 12px 24px 96px;
     }
 
     .media-card {
@@ -329,6 +238,42 @@
       color: var(--text-secondary);
     }
 
+    /* ================= 右下角红底白加号悬浮上传按钮 ================= */
+    .fab-upload {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 300;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background-color: #ff0033;
+      color: #ffffff;
+      font-size: 34px;
+      font-weight: 300;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(255, 0, 51, 0.42), 0 4px 12px rgba(0, 0, 0, 0.55);
+      transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .fab-upload:hover {
+      background-color: #e6002e;
+      transform: scale(1.06);
+    }
+
+    .fab-upload:active {
+      transform: scale(0.96);
+    }
+
+    .fab-upload.uploading {
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
     /* ================= 播放/预览弹窗 ================= */
     #player-modal {
       position: fixed;
@@ -392,26 +337,21 @@
         max-width: 100%;
         width: 100%;
       }
-      .filter-bar, .media-grid {
+      .filter-bar, .media-grid, .status-banner {
         padding-left: 14px;
         padding-right: 14px;
+      }
+      .fab-upload {
+        right: 18px;
+        bottom: 18px;
+        width: 56px;
+        height: 56px;
+        font-size: 32px;
       }
     }
   </style>
 </head>
 <body>
-
-  <!-- 密码验证层 -->
-  <div id="auth-overlay">
-    <div class="auth-box">
-      <h2>🔒 私人内容集</h2>
-      <p>请输入访问密码以继续浏览</p>
-      <input type="password" id="pwd-input" class="auth-input" placeholder="输入密码" autofocus />
-      <button class="auth-btn" onclick="checkPassword()">进入页面</button>
-      <div id="auth-error" class="auth-error"></div>
-      <a href="index.html" class="back-link">← 返回主页</a>
-    </div>
-  </div>
 
   <!-- 顶部导航栏 -->
   <header class="navbar">
@@ -425,11 +365,7 @@
     </div>
 
     <div class="nav-actions">
-      <label class="btn-pill btn-upload">
-        + 添加本地媒体
-        <input type="file" id="file-picker" accept="video/*,image/*,audio/*" multiple hidden onchange="handleLocalFiles(event)" />
-      </label>
-      <button class="btn-pill" onclick="lockPage()">锁定</button>
+      <button type="button" class="btn-pill" onclick="loadCloudMedia()">刷新</button>
       <a href="index.html" class="btn-pill">回主页</a>
     </div>
   </header>
@@ -442,11 +378,19 @@
     <button class="chip" data-type="audio" onclick="setFilter('audio', this)">音频</button>
   </nav>
 
+  <div id="status-banner" class="status-banner"></div>
+
   <!-- 内容网格 -->
   <main id="media-grid" class="media-grid"></main>
 
+  <!-- 右下角红色圆圈 + 白色加号上传按钮 -->
+  <label id="fabUpload" class="fab-upload" title="上传音频、图片或视频到云端" aria-label="上传音频、图片或视频到云端">
+    <span>+</span>
+    <input type="file" id="file-picker" accept="audio/*,image/*,video/*" multiple hidden onchange="handleUploadFiles(event)" />
+  </label>
+
   <!-- 播放弹窗 -->
-  <div id="player-modal" onclick="closeModal(event)">
+  <div id="player-modal" onclick="closeModal()">
     <div class="modal-content" onclick="event.stopPropagation()">
       <div id="modal-media" class="modal-media"></div>
       <div class="modal-footer">
@@ -460,69 +404,140 @@
   </div>
 
   <script>
-    // ================= 1. 密码配置 =================
-    const ACCESS_PASSWORD = "333";
-    const STORAGE_KEY = "private_gallery_unlocked";
+    const SUPABASE_URL = "https://vrrhfqdidemaefuuutjc.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_fVIj_Uw9pioHmqLIEhu4cQ_r6JYYgif";
+    const MEDIA_TABLE = "private_media_items";
+    const STORAGE_BUCKET = "private-media";
 
-    function initAuth() {
-      if (sessionStorage.getItem(STORAGE_KEY) === "true") {
-        document.getElementById("auth-overlay").style.display = "none";
-      }
-    }
-
-    function checkPassword() {
-      const input = document.getElementById("pwd-input").value.trim();
-      const errorEl = document.getElementById("auth-error");
-      if (input === ACCESS_PASSWORD) {
-        sessionStorage.setItem(STORAGE_KEY, "true");
-        document.getElementById("auth-overlay").style.display = "none";
-        errorEl.textContent = "";
-      } else {
-        errorEl.textContent = "密码错误，请重试";
-        document.getElementById("pwd-input").value = "";
-      }
-    }
-
-    function lockPage() {
-      sessionStorage.removeItem(STORAGE_KEY);
-      document.getElementById("pwd-input").value = "";
-      document.getElementById("auth-overlay").style.display = "flex";
-    }
-
-    document.getElementById("pwd-input").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") checkPassword();
-    });
-
-    // ================= 2. 预设媒体数据（可替换为你的真实文件路径） =================
-    const mediaList = [
-      {
-        id: 1,
-        type: "video",
-        title: "示例视频：日常记录片段",
-        date: "2026-12-13",
-        // 替换为你的本地路径如 "./media/video1.mp4" 或网络地址
-        src: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-        thumb: ""
-      },
-      {
-        id: 2,
-        type: "image",
-        title: "示例相片：风景存档",
-        date: "2026-12-12",
-        src: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80",
-        thumb: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80"
-      },
-      {
-        id: 3,
-        type: "audio",
-        title: "示例音频：收藏纯音乐 / 录音备忘",
-        date: "2026-12-10",
-        src: "https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3",
-        thumb: ""
-      }
-    ];
-
+    let cloudMediaList = [];
     let currentFilter = "all";
+
+    const statusBanner = document.getElementById("status-banner");
+    const fabUpload = document.getElementById("fabUpload");
+
+    function setStatus(text, isError = false) {
+      statusBanner.textContent = text;
+      statusBanner.style.color = isError ? "#ff6b6b" : "#aaaaaa";
+    }
+
+    function detectMediaType(file) {
+      if (file.type.startsWith("video/")) return "video";
+      if (file.type.startsWith("audio/")) return "audio";
+      return "image";
+    }
+
+    function sanitizeFileName(name) {
+      return name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    }
+
+    async function loadCloudMedia() {
+      setStatus("正在从云端同步内容...");
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/${MEDIA_TABLE}?select=*&order=created_at.desc`,
+          {
+            headers: {
+              "apikey": SUPABASE_ANON_KEY,
+              "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          }
+        );
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`读取失败 (${res.status})：请确认已创建数据表 ${MEDIA_TABLE}。${errText}`);
+        }
+
+        const rows = await res.json();
+        cloudMediaList = rows.map((row) => ({
+          id: row.id,
+          type: row.media_type || "image",
+          title: row.title || "未命名文件",
+          date: row.created_at ? String(row.created_at).slice(0, 10) : new Date().toISOString().slice(0, 10),
+          src: row.url,
+          thumb: row.media_type === "image" ? row.url : ""
+        }));
+
+        setStatus(
+          cloudMediaList.length
+            ? `已同步 ${cloudMediaList.length} 条云端内容`
+            : "云端暂无内容，点击右下角 + 上传音频、图片或视频"
+        );
+        renderGrid();
+      } catch (err) {
+        setStatus(err.message, true);
+        renderGrid();
+      }
+    }
+
+    async function handleUploadFiles(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      fabUpload.classList.add("uploading");
+
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const mediaType = detectMediaType(file);
+          const safeName = sanitizeFileName(file.name);
+          const objectPath = `${Date.now()}_${i}_${safeName}`;
+
+          setStatus(`正在上传（${i + 1}/${files.length}）：${file.name}...`);
+
+          // 1. 上传文件到 Supabase Storage
+          const uploadRes = await fetch(
+            `${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${encodeURIComponent(objectPath)}`,
+            {
+              method: "POST",
+              headers: {
+                "apikey": SUPABASE_ANON_KEY,
+                "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+                "Content-Type": file.type || "application/octet-stream",
+                "x-upsert": "true"
+              },
+              body: file
+            }
+          );
+
+          if (!uploadRes.ok) {
+            const errText = await uploadRes.text();
+            throw new Error(`文件上传失败 (${uploadRes.status})：请确认 Storage 已创建公开桶 ${STORAGE_BUCKET}。${errText}`);
+          }
+
+          const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${encodeURIComponent(objectPath)}`;
+
+          // 2. 写入元数据到 Supabase Database
+          const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/${MEDIA_TABLE}`, {
+            method: "POST",
+            headers: {
+              "apikey": SUPABASE_ANON_KEY,
+              "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+              "Content-Type": "application/json",
+              "Prefer": "return=representation"
+            },
+            body: JSON.stringify({
+              title: file.name,
+              media_type: mediaType,
+              url: publicUrl
+            })
+          });
+
+          if (!insertRes.ok) {
+            const errText = await insertRes.text();
+            throw new Error(`保存记录失败 (${insertRes.status})：${errText}`);
+          }
+        }
+
+        await loadCloudMedia();
+        setStatus("上传完成，联网设备均可查看！");
+      } catch (err) {
+        setStatus(err.message, true);
+      } finally {
+        fabUpload.classList.remove("uploading");
+        event.target.value = "";
+      }
+    }
 
     function setFilter(type, btn) {
       currentFilter = type;
@@ -531,36 +546,11 @@
       renderGrid();
     }
 
-    // 支持直接从本地选择视频/图片/音频加入列表预览
-    function handleLocalFiles(event) {
-      const files = Array.from(event.target.files);
-      const today = new Date().toISOString().slice(0, 10);
-
-      files.forEach((file) => {
-        const url = URL.createObjectURL(file);
-        let type = "image";
-        if (file.type.startsWith("video/")) type = "video";
-        else if (file.type.startsWith("audio/")) type = "audio";
-
-        mediaList.unshift({
-          id: Date.now() + Math.random(),
-          type,
-          title: file.name,
-          date: today,
-          src: url,
-          thumb: type === "image" ? url : ""
-        });
-      });
-
-      renderGrid();
-      event.target.value = "";
-    }
-
     function renderGrid() {
       const grid = document.getElementById("media-grid");
       const keyword = document.getElementById("search-input").value.trim().toLowerCase();
 
-      const filtered = mediaList.filter((item) => {
+      const filtered = cloudMediaList.filter((item) => {
         const matchType = currentFilter === "all" || item.type === currentFilter;
         const matchText = item.title.toLowerCase().includes(keyword);
         return matchType && matchText;
@@ -574,9 +564,7 @@
         if (item.type === "video") {
           badgeText = "视频";
           icon = "🎬";
-          thumbHtml = item.thumb
-            ? `<img src="${item.thumb}" alt="${item.title}" />`
-            : `<video src="${item.src}" muted preload="metadata"></video>`;
+          thumbHtml = `<video src="${item.src}" muted preload="metadata"></video>`;
         } else if (item.type === "image") {
           badgeText = "相片";
           icon = "🖼️";
@@ -588,7 +576,7 @@
         }
 
         return `
-          <article class="media-card" onclick="openModal(${item.id})">
+          <article class="media-card" onclick="openModal('${String(item.id)}')">
             <div class="thumb-box">
               ${thumbHtml}
               <span class="badge-type">${badgeText}</span>
@@ -606,12 +594,12 @@
     }
 
     function openModal(id) {
-      const item = mediaList.find((m) => m.id === id);
+      const item = cloudMediaList.find((m) => String(m.id) === String(id));
       if (!item) return;
 
       const mediaContainer = document.getElementById("modal-media");
       document.getElementById("modal-title").textContent = item.title;
-      document.getElementById("modal-desc").textContent = `上传日期：${item.date}`;
+      document.getElementById("modal-desc").textContent = `发布日期：${item.date}`;
 
       if (item.type === "video") {
         mediaContainer.innerHTML = `<video src="${item.src}" controls autoplay></video>`;
@@ -629,8 +617,7 @@
       document.getElementById("modal-media").innerHTML = "";
     }
 
-    initAuth();
-    renderGrid();
+    loadCloudMedia();
   </script>
 </body>
 </html>
