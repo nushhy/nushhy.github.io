@@ -677,3 +677,543 @@
         voice.masterGain.gain.cancelScheduledValues(now);
         voice.masterGain.gain.setValueAtTime(Math.max(0.001, voice.masterGain.gain.value), now);
         voice.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+        voice.osc.stop(now + 0.07);
+        voice.overtone.stop(now + 0.07);
+      } catch (_) {}
+      activeSustainedVoices.delete(voiceId);
+    }
+
+    function stopAllRecorderNotes() {
+      Array.from(activeSustainedVoices.keys()).forEach((id) => stopRecorderNote(id));
+    }
+
+    // 卡林巴琴簧片音色（清脆金属拨动 + 温暖共鸣）
+    function playKalimba(freq, duration = 1.1) {
+      const ctx = getAudioContext();
+      const now = ctx.currentTime;
+
+      const bodyOsc = ctx.createOscillator();
+      bodyOsc.type = "sine";
+      bodyOsc.frequency.setValueAtTime(freq, now);
+
+      const chimeOsc = ctx.createOscillator();
+      chimeOsc.type = "triangle";
+      chimeOsc.frequency.setValueAtTime(freq * 2.75, now);
+
+      const chimeGain = ctx.createGain();
+      chimeGain.gain.setValueAtTime(0.14, now);
+      chimeGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.001, now);
+      env.gain.linearRampToValueAtTime(0.42, now + 0.006);
+      env.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      bodyOsc.connect(env);
+      chimeOsc.connect(chimeGain);
+      chimeGain.connect(env);
+      env.connect(ctx.destination);
+
+      bodyOsc.start(now);
+      chimeOsc.start(now);
+      bodyOsc.stop(now + duration + 0.02);
+      chimeOsc.stop(now + duration + 0.02);
+    }
+
+    // 构建卡林巴琴原型 SVG 簧片（17 键，索引 0 为最低音 C4 放在最中间，向左右交替升高）
+    function renderKalimbaBlueprintTines() {
+      const group = document.getElementById("kalimba-tines-group");
+      if (!group) return;
+
+      const allNotes = [...KALIMBA_ROWS[0].notes, ...KALIMBA_ROWS[1].notes]; // 17 notes in ascending pitch
+      const total = allNotes.length;
+      const centerSlot = Math.floor(total / 2); // index 8 in 0..16
+
+      // 将音高 0..16 映射到簧片槽位（0 最长在中心，16 最短在两侧）
+      const slots = new Array(total);
+      slots[centerSlot] = 0;
+      let stepOffset = 1;
+      for (let pitchIdx = 1; pitchIdx < total; pitchIdx++) {
+        if (pitchIdx % 2 === 1) {
+          slots[centerSlot - stepOffset] = pitchIdx;
+        } else {
+          slots[centerSlot + stepOffset] = pitchIdx;
+          stepOffset++;
+        }
+      }
+
+      const startX = 254;
+      const slotWidth = 19.5;
+      const baseTopY = 38;
+      const maxLen = 104;
+      const minLen = 46;
+
+      let svgHtml = "";
+      for (let slotIdx = 0; slotIdx < total; slotIdx++) {
+        const pitchIdx = slots[slotIdx];
+        const note = allNotes[pitchIdx];
+        const ratio = pitchIdx / (total - 1);
+        const tineLen = Math.round(maxLen - ratio * (maxLen - minLen));
+        const x = startX + slotIdx * slotWidth;
+
+        svgHtml += `
+          <g>
+            <rect
+              id="tine-pitch-${pitchIdx}"
+              class="kalimba-tine-bar"
+              x="${x}"
+              y="${baseTopY}"
+              width="13"
+              height="${tineLen}"
+              rx="4"
+            />
+            <text
+              x="${x + 6.5}"
+              y="${baseTopY + tineLen + 11}"
+              text-anchor="middle"
+              fill="#cbd5e1"
+              font-size="8.5"
+              font-weight="700"
+            >${note}</text>
+          </g>
+        `;
+      }
+      group.innerHTML = svgHtml;
+    }
+
+    function flashKalimbaTine(pitchIdx) {
+      const tine = document.getElementById(`tine-pitch-${pitchIdx}`);
+      if (!tine) return;
+      tine.classList.add("active-tine");
+      setTimeout(() => tine.classList.remove("active-tine"), 200);
+    }
+
+    function normalizeKey(e) {
+      const code = e.code;
+      if (code.startsWith("Digit")) return code.replace("Digit", "");
+      if (code.startsWith("Key")) return code.replace("Key", "");
+      if (code === "Comma") return ",";
+      return e.key.toUpperCase();
+    }
+
+    function renderPickerAndControls() {
+      const meta = INSTRUMENT_META[currentInstrument];
+      document.getElementById("center-switch-btn").textContent =
+        `🔄 切换乐器（当前：${meta.name}）`;
+
+      document.getElementById("picker-strip").innerHTML = INSTRUMENTS_ORDER.map((key) => {
+        const m = INSTRUMENT_META[key];
+        return `
+          <button
+            type="button"
+            class="inst-tab ${key === currentInstrument ? "active" : ""}"
+            onclick="selectInstrument('${key}')"
+          >${m.icon} ${m.name}</button>
+        `;
+      }).join("");
+
+      const blueprint = document.getElementById("kalimba-blueprint");
+      if (blueprint) {
+        blueprint.classList.toggle("visible", currentInstrument === "kalimba");
+      }
+
+      const actionBox = document.getElementById("action-controls");
+      if (currentInstrument === "ukulele") {
+        actionBox.innerHTML = `
+          <button id="btn-action-up" type="button" class="action-btn" onclick="triggerSpecialAction('up')">⬆ 向上扫弦 (Space)</button>
+          <button id="btn-action-down" type="button" class="action-btn" onclick="triggerSpecialAction('down')">⬇ 向下扫弦 (Command)</button>
+        `;
+      } else if (currentInstrument === "recorder") {
+        actionBox.innerHTML = `
+          <button id="btn-action-up" type="button" class="action-btn" onclick="triggerSpecialAction('up')">🪈 试听音阶 (Space)</button>
+          <button id="btn-action-down" type="button" class="action-btn" onclick="triggerSpecialAction('down')">⏹ 停止吹奏 (Command)</button>
+        `;
+      } else {
+        actionBox.innerHTML = `
+          <button id="btn-action-up" type="button" class="action-btn" onclick="triggerSpecialAction('up')">⬆ 上行琶音 (Space)</button>
+          <button id="btn-action-down" type="button" class="action-btn" onclick="triggerSpecialAction('down')">⬇ 下行琶音 (Command)</button>
+        `;
+      }
+
+      document.getElementById("legend-row").innerHTML = `
+        <span>• ${meta.hintLeft}</span>
+        <span>• ${meta.hintRight}</span>
+      `;
+    }
+
+    function buildMatrix() {
+      keyMap.clear();
+      heldKeys.clear();
+      stringActiveFret.fill(0);
+      stopAllRecorderNotes();
+
+      const grid = document.getElementById("matrix-grid");
+      const isUke = currentInstrument === "ukulele";
+      const isKalimba = currentInstrument === "kalimba";
+
+      let colsCount = 10;
+      let rowsCount = 2;
+      let headerFirst = "音区 \\ 键位";
+
+      if (isUke) {
+        colsCount = 8;
+        rowsCount = 4;
+        headerFirst = "琴弦 \\ 品位";
+      } else if (isKalimba) {
+        colsCount = 9;
+        rowsCount = 2;
+        headerFirst = "琴排 \\ 键位";
+      }
+
+      grid.style.gridTemplateColumns = `96px repeat(${colsCount}, 1fr)`;
+
+      let html = `<div class="grid-header">${headerFirst}</div>`;
+      for (let c = 0; c < colsCount; c++) {
+        if (isUke) {
+          html += `<div class="grid-header ${c === 0 ? "nut-col" : ""}">${c === 0 ? "0 (空弦)" : `${c} 品`}</div>`;
+        } else {
+          html += `<div class="grid-header">第 ${c + 1} 键</div>`;
+        }
+      }
+
+      for (let r = 0; r < rowsCount; r++) {
+        let rowTitle = "";
+        if (isUke) rowTitle = UKE_STRINGS[r].label;
+        else if (isKalimba) rowTitle = KALIMBA_ROWS[r].label;
+        else rowTitle = RECORDER_ROWS[r].label;
+
+        html += `<div class="row-label"><span>${rowTitle}</span></div>`;
+
+        for (let c = 0; c < colsCount; c++) {
+          let keyChar = "";
+          let subText = "";
+          let emptySlot = false;
+
+          if (isUke) {
+            keyChar = UKE_STRINGS[r].keys[c];
+            subText = freqToNoteName(fretToFreq(UKE_STRINGS[r].openFreq, c));
+          } else if (isKalimba) {
+            keyChar = KALIMBA_ROWS[r].keys[c] || "";
+            if (!keyChar) {
+              emptySlot = true;
+            } else {
+              subText = KALIMBA_ROWS[r].notes[c];
+            }
+          } else {
+            keyChar = RECORDER_ROWS[r].keys[c];
+            subText = RECORDER_ROWS[r].notes[c];
+          }
+
+          if (emptySlot) {
+            html += `<div class="pad-cell" style="opacity:0.25;cursor:default;"></div>`;
+            continue;
+          }
+
+          keyMap.set(keyChar, { row: r, col: c });
+
+          const showWire = isUke;
+          const wireHeight = showWire ? UKE_STRINGS[r].wireHeight : 0;
+          const showInlay = showWire && (c === 3 || c === 5 || c === 7) && r === 1;
+
+          html += `
+            <div
+              id="cell-${r}-${c}"
+              data-r="${r}"
+              data-c="${c}"
+              class="pad-cell ${isUke && c === 0 ? "nut-col" : ""}"
+            >
+              ${showInlay ? `<span class="inlay-dot"></span>` : ""}
+              ${showWire ? `<span class="string-wire" style="height:${wireHeight}px;"></span>` : ""}
+              <div class="key-node">
+                <span class="k-char">${keyChar}</span>
+                <span class="k-note">${subText}</span>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      grid.innerHTML = html;
+      bindTouchAndPointerEvents();
+    }
+
+    function highlightCell(r, c, persistHeld = false, duration = 180) {
+      const cell = document.getElementById(`cell-${r}-${c}`);
+      if (!cell) return;
+
+      cell.classList.add("active");
+      if (persistHeld) {
+        cell.classList.add("held");
+      }
+
+      if (currentInstrument === "ukulele") {
+        for (let f = 0; f < 8; f++) {
+          const lineCell = document.getElementById(`cell-${r}-${f}`);
+          if (lineCell) lineCell.classList.add("vibrating");
+        }
+      }
+
+      if (duration > 0) {
+        setTimeout(() => {
+          cell.classList.remove("active");
+          if (currentInstrument === "ukulele") {
+            for (let f = 0; f < 8; f++) {
+              const lineCell = document.getElementById(`cell-${r}-${f}`);
+              if (lineCell) lineCell.classList.remove("vibrating");
+            }
+          }
+        }, duration);
+      }
+    }
+
+    function triggerPad(r, c, sourceId = null, updateHeldFret = true) {
+      if (currentInstrument === "ukulele") {
+        const str = UKE_STRINGS[r];
+        const freq = fretToFreq(str.openFreq, c);
+        pluckUkulele(freq);
+        if (updateHeldFret) stringActiveFret[r] = c;
+        highlightCell(r, c, heldKeys.size > 0, 180);
+        document.getElementById("active-readout").textContent =
+          `${str.label} · ${c === 0 ? "空弦" : c + "品"} (${freqToNoteName(freq)})`;
+      } else if (currentInstrument === "kalimba") {
+        const note = KALIMBA_ROWS[r].notes[c];
+        if (!note) return;
+        playKalimba(noteToFreq(note));
+        highlightCell(r, c, false, 180);
+        const pitchIdx = r === 0 ? c : 9 + c;
+        flashKalimbaTine(pitchIdx);
+        document.getElementById("active-readout").textContent = `🪵 卡林巴 · ${note}`;
+      } else {
+        const note = RECORDER_ROWS[r].notes[c];
+        const freq = noteToFreq(note);
+        const voiceId = sourceId || `pad-${r}-${c}`;
+        startRecorderNote(voiceId, freq);
+        highlightCell(r, c, true, 0);
+        document.getElementById("active-readout").textContent = `🪈 竖笛 · ${note}`;
+      }
+    }
+
+    function releasePad(r, c, sourceId = null) {
+      if (currentInstrument === "recorder") {
+        const voiceId = sourceId || `pad-${r}-${c}`;
+        stopRecorderNote(voiceId);
+        const cell = document.getElementById(`cell-${r}-${c}`);
+        if (cell) {
+          cell.classList.remove("active");
+          cell.classList.remove("held");
+        }
+      }
+    }
+
+    function recomputeHeldFrets() {
+      if (currentInstrument !== "ukulele") return;
+      document.querySelectorAll(".pad-cell.held").forEach((el) => el.classList.remove("held"));
+      stringActiveFret.fill(0);
+
+      heldKeys.forEach((k) => {
+        const mapping = keyMap.get(k);
+        if (!mapping) return;
+        const { row, col } = mapping;
+        if (col >= stringActiveFret[row]) {
+          stringActiveFret[row] = col;
+        }
+        const cell = document.getElementById(`cell-${row}-${col}`);
+        if (cell) cell.classList.add("held");
+      });
+    }
+
+    function triggerSpecialAction(direction) {
+      getAudioContext();
+      const btnId = direction === "up" ? "btn-action-up" : "btn-action-down";
+      const btn = document.getElementById(btnId);
+      if (btn) {
+        btn.classList.add("flash");
+        setTimeout(() => btn.classList.remove("flash"), 160);
+      }
+
+      if (currentInstrument === "ukulele") {
+        const order = direction === "up" ? [0, 1, 2, 3] : [3, 2, 1, 0];
+        document.getElementById("active-readout").textContent =
+          direction === "up" ? "⬆ 向上扫弦 (1→4弦)" : "⬇ 向下扫弦 (4→1弦)";
+        order.forEach((sIdx, step) => {
+          const fret = stringActiveFret[sIdx] || 0;
+          setTimeout(() => {
+            const str = UKE_STRINGS[sIdx];
+            pluckUkulele(fretToFreq(str.openFreq, fret));
+            highlightCell(sIdx, fret, heldKeys.has(str.keys[fret]), 180);
+          }, step * 38);
+        });
+      } else if (currentInstrument === "kalimba") {
+        const steps = [];
+        for (let c = 0; c < 9; c++) steps.push({ r: 0, c, pitchIdx: c, note: KALIMBA_ROWS[0].notes[c] });
+        for (let c = 0; c < 8; c++) steps.push({ r: 1, c, pitchIdx: 9 + c, note: KALIMBA_ROWS[1].notes[c] });
+        if (direction === "down") steps.reverse();
+
+        document.getElementById("active-readout").textContent =
+          direction === "up" ? "⬆ 上行琶音 (C4→E6)" : "⬇ 下行琶音 (E6→C4)";
+
+        steps.forEach((item, idx) => {
+          setTimeout(() => {
+            playKalimba(noteToFreq(item.note), 0.75);
+            highlightCell(item.r, item.c, false, 150);
+            flashKalimbaTine(item.pitchIdx);
+          }, idx * 80);
+        });
+      } else {
+        if (direction === "down") {
+          stopAllRecorderNotes();
+          document.querySelectorAll(".pad-cell.active, .pad-cell.held").forEach((el) => {
+            el.classList.remove("active");
+            el.classList.remove("held");
+          });
+          document.getElementById("active-readout").textContent = "⏹ 已停止吹奏";
+          return;
+        }
+        document.getElementById("active-readout").textContent = "🪈 试听中音音阶";
+        [0, 1, 2, 3, 4, 5, 6, 7].forEach((idx, step) => {
+          const vid = `demo-${idx}`;
+          setTimeout(() => {
+            startRecorderNote(vid, noteToFreq(RECORDER_ROWS[0].notes[idx]));
+            highlightCell(0, idx, false, 150);
+            setTimeout(() => stopRecorderNote(vid), 160);
+          }, step * 170);
+        });
+      }
+    }
+
+    function selectInstrument(instKey) {
+      if (!INSTRUMENT_META[instKey]) return;
+      currentInstrument = instKey;
+      document.getElementById("active-readout").textContent =
+        `${INSTRUMENT_META[instKey].icon} ${INSTRUMENT_META[instKey].name}已就绪`;
+      renderPickerAndControls();
+      buildMatrix();
+    }
+
+    function cycleInstrument() {
+      const idx = INSTRUMENTS_ORDER.indexOf(currentInstrument);
+      const next = INSTRUMENTS_ORDER[(idx + 1) % INSTRUMENTS_ORDER.length];
+      selectInstrument(next);
+    }
+
+    function bindTouchAndPointerEvents() {
+      const grid = document.getElementById("matrix-grid");
+      let activeTouchVoiceId = null;
+
+      grid.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+        getAudioContext();
+        isPointerSweeping = true;
+        lastSweptCellKey = "";
+        const cell = e.target.closest(".pad-cell");
+        if (cell && cell.dataset.r !== undefined && cell.dataset.c !== undefined) {
+          const r = Number(cell.dataset.r);
+          const c = Number(cell.dataset.c);
+          lastSweptCellKey = `${r}-${c}`;
+          lastSweptTime = performance.now();
+          activeTouchVoiceId = `pointer-${e.pointerId}`;
+          triggerPad(r, c, activeTouchVoiceId, true);
+        }
+      });
+
+      grid.addEventListener("pointermove", (e) => {
+        if (!isPointerSweeping) return;
+        const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+        const cell = targetEl ? targetEl.closest(".pad-cell") : null;
+        if (!cell || cell.dataset.r === undefined || cell.dataset.c === undefined) return;
+
+        const r = Number(cell.dataset.r);
+        const c = Number(cell.dataset.c);
+        const cellKey = `${r}-${c}`;
+        const now = performance.now();
+
+        if (cellKey === lastSweptCellKey && now - lastSweptTime < 85) return;
+        lastSweptCellKey = cellKey;
+        lastSweptTime = now;
+
+        if (currentInstrument === "recorder" && activeTouchVoiceId) {
+          stopRecorderNote(activeTouchVoiceId);
+        }
+        triggerPad(r, c, activeTouchVoiceId, true);
+      });
+
+      const endPointer = () => {
+        if (currentInstrument === "recorder" && activeTouchVoiceId) {
+          stopRecorderNote(activeTouchVoiceId);
+          document.querySelectorAll(".pad-cell.active, .pad-cell.held").forEach((el) => {
+            el.classList.remove("active");
+            el.classList.remove("held");
+          });
+        }
+        activeTouchVoiceId = null;
+        isPointerSweeping = false;
+        lastSweptCellKey = "";
+      };
+
+      window.addEventListener("pointerup", endPointer);
+      window.addEventListener("pointercancel", endPointer);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (!e.repeat) triggerSpecialAction("up");
+        return;
+      }
+
+      if (e.key === "Meta" || e.code === "MetaLeft" || e.code === "MetaRight" || e.code === "Enter") {
+        e.preventDefault();
+        if (!e.repeat) triggerSpecialAction("down");
+        return;
+      }
+
+      if (e.repeat) return;
+
+      const k = normalizeKey(e);
+      if (keyMap.has(k)) {
+        e.preventDefault();
+        heldKeys.add(k);
+        const { row, col } = keyMap.get(k);
+        if (currentInstrument === "ukulele") {
+          recomputeHeldFrets();
+          triggerPad(row, col, `key-${k}`, false);
+        } else {
+          triggerPad(row, col, `key-${k}`, true);
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const k = normalizeKey(e);
+      if (heldKeys.has(k)) {
+        heldKeys.delete(k);
+        const mapping = keyMap.get(k);
+        if (mapping) {
+          releasePad(mapping.row, mapping.col, `key-${k}`);
+        }
+        if (currentInstrument === "ukulele") {
+          recomputeHeldFrets();
+        }
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      heldKeys.clear();
+      stopAllRecorderNotes();
+      document.querySelectorAll(".pad-cell.active, .pad-cell.held").forEach((el) => {
+        el.classList.remove("active");
+        el.classList.remove("held");
+      });
+      if (currentInstrument === "ukulele") {
+        recomputeHeldFrets();
+      }
+      isPointerSweeping = false;
+      lastSweptCellKey = "";
+    });
+
+    renderKalimbaBlueprintTines();
+    renderPickerAndControls();
+    buildMatrix();
+  </script>
+</body>
+</html>
