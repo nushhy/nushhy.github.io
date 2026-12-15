@@ -225,13 +225,13 @@
       </a>
     </div>
 
-    <!-- 功能 3：Ukulele -->
+    <!-- 功能 3：乐器工厂 -->
     <div class="feature-row">
       <button
         type="button"
         id="lock-btn-uke"
         class="lock-btn"
-        title="点击锁定或解锁 Ukulele"
+        title="点击锁定或解锁乐器工厂"
         onclick="handleLockClick('uke')"
       >🔒</button>
       <a
@@ -239,7 +239,7 @@
         class="nav-btn uke-btn"
         onclick="return handleFeatureEnter(event, 'uke', 'guitar.html')"
       >
-        <span>🏝️ Ukulele</span>
+        <span>🎹 乐器工厂</span>
         <span id="state-uke" class="btn-state">已锁定</span>
       </a>
     </div>
@@ -268,7 +268,7 @@
     const FEATURE_NAMES = {
       gold: "金币交易所",
       dice: "骰子",
-      uke: "Ukulele"
+      uke: "乐器工厂"
     };
 
     function isUnlocked(featureKey) {
