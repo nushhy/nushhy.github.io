@@ -1,14 +1,3 @@
-已经帮你把记录功能整合进现有的六面骰页面中，并保留了原有的森林绿风格与骰子交互。
-
-### 主要改动说明
-
-* **双栏布局与右侧记录栏**：页面扩大为双栏布局，最右侧新增记录面板，实时列出每一次、每一个人摇出的骰子点数、合计与串联结果，并附带时间标签。
-* **玩家名称输入与切换**：进入页面时支持输入/修改当前玩家名称（若留空会自动使用默认名称，也支持随时切换玩家并自动为其建立独立的摇骰次数统计）。
-* **次数统计与清零按钮**：右侧面板顶部展示当前玩家的摇骰次数，并设有「清零次数」按钮；点击后将该玩家的摇骰次数归零并从 `1` 重新开始计数（同时记录状态也会同步更新，并支持 `localStorage` 本地保存刷新不丢）。
-
-### 更新后的 `dice.html`
-
-```html
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -46,17 +35,55 @@
       padding: 24px;
     }
 
+    .page-shell {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .floating-toolbar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .toggle-notebook-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      background: rgba(24, 52, 35, 0.92);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-notebook-btn:hover {
+      background: var(--forest-mid);
+      border-color: var(--leaf-accent);
+    }
+
     .page-layout {
       width: 100%;
-      max-width: 1080px;
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
       gap: 20px;
-      align-items: stretch;
+      align-items: start;
+    }
+
+    .page-layout.notebook-hidden {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .page-layout.notebook-hidden .notebook-panel {
+      display: none;
     }
 
     .dice-app,
-    .history-panel {
+    .notebook-panel {
       background: var(--forest-card);
       border: 1px solid var(--border-soft);
       border-radius: 22px;
@@ -114,11 +141,11 @@
 
     .player-input {
       flex: 1;
-      min-width: 160px;
+      min-width: 170px;
       padding: 9px 12px;
       border-radius: 10px;
       border: 1px solid var(--border-soft);
-      background: rgba(24, 52, 35, 0.8);
+      background: rgba(24, 52, 35, 0.85);
       color: var(--text-main);
       font-size: 14px;
       outline: none;
@@ -131,6 +158,12 @@
 
     .player-input::placeholder {
       color: rgba(167, 243, 208, 0.5);
+    }
+
+    .sync-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
     }
 
     .control-row {
@@ -295,25 +328,30 @@
       font-size: 13px;
     }
 
-    /* 右侧记录面板 */
-    .history-header {
+    /* 右侧记录本 */
+    .notebook-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .history-header h2 {
+    .notebook-header h2 {
       font-size: 18px;
       font-weight: 700;
     }
 
-    .reset-btn {
-      padding: 7px 12px;
-      border-radius: 10px;
-      border: 1px solid rgba(248, 113, 113, 0.45);
-      background: rgba(239, 68, 68, 0.15);
-      color: #fca5a5;
+    .notebook-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .reset-btn,
+    .hide-inner-btn {
+      padding: 6px 11px;
+      border-radius: 9px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
@@ -321,83 +359,52 @@
       white-space: nowrap;
     }
 
+    .reset-btn {
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+    }
+
     .reset-btn:hover {
       background: rgba(239, 68, 68, 0.28);
     }
 
-    .stats-card {
-      background: rgba(11, 25, 17, 0.68);
+    .hide-inner-btn {
       border: 1px solid var(--border-soft);
-      border-radius: 14px;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .current-player-stat {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 14px;
-    }
-
-    .stat-badge {
-      background: rgba(74, 222, 128, 0.18);
-      color: var(--leaf-accent);
-      border: 1px solid rgba(74, 222, 128, 0.35);
-      padding: 2px 10px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 13px;
-    }
-
-    .player-count-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .player-chip {
-      font-size: 12px;
-      padding: 3px 9px;
-      border-radius: 8px;
-      background: rgba(31, 66, 45, 0.85);
-      border: 1px solid var(--border-soft);
+      background: rgba(11, 25, 17, 0.75);
       color: var(--text-muted);
     }
 
-    .history-list {
-      flex: 1;
-      max-height: 460px;
-      overflow-y: auto;
+    .hide-inner-btn:hover {
+      background: var(--forest-mid);
+      color: var(--text-main);
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .ledger-cards {
       display: flex;
       flex-direction: column;
       gap: 10px;
-      padding-right: 4px;
     }
 
-    .history-list::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    .history-list::-webkit-scrollbar-thumb {
-      background: rgba(167, 243, 208, 0.25);
-      border-radius: 999px;
-    }
-
-    .history-empty {
+    .ledger-empty {
       text-align: center;
       color: var(--text-muted);
       font-size: 13px;
-      padding: 36px 12px;
+      padding: 24px 12px;
       border: 1px dashed var(--border-soft);
       border-radius: 14px;
       background: rgba(11, 25, 17, 0.4);
     }
 
-    .history-item {
-      background: rgba(11, 25, 17, 0.72);
+    .player-ledger-card {
+      background: rgba(11, 25, 17, 0.75);
       border: 1px solid var(--border-soft);
       border-radius: 14px;
       padding: 12px 14px;
@@ -406,171 +413,236 @@
       gap: 6px;
     }
 
-    .history-item-top {
+    .player-ledger-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 12px;
-      color: var(--text-muted);
     }
 
-    .history-player {
-      color: var(--leaf-accent);
+    .player-ledger-name {
+      font-size: 15px;
       font-weight: 700;
-      font-size: 13px;
+      color: var(--leaf-accent);
+      word-break: break-word;
     }
 
-    .history-rolls {
-      font-size: 14px;
-      font-weight: 600;
+    .player-count-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(74, 222, 128, 0.16);
+      color: var(--leaf-accent);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      white-space: nowrap;
+    }
+
+    .player-last-result {
+      font-size: 13px;
       color: var(--text-main);
       word-break: break-word;
     }
 
-    .history-detail {
+    .player-last-meta {
       font-size: 12px;
       color: var(--text-muted);
     }
 
-    @media (max-width: 860px) {
+    .feed-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .feed-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .feed-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .feed-list::-webkit-scrollbar-thumb {
+      background: rgba(167, 243, 208, 0.25);
+      border-radius: 999px;
+    }
+
+    .feed-item {
+      background: rgba(11, 25, 17, 0.55);
+      border: 1px solid rgba(167, 243, 208, 0.14);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .feed-item-head {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+    }
+
+    .feed-item-body {
+      color: var(--text-main);
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    @media (max-width: 900px) {
       .page-layout {
         grid-template-columns: 1fr;
-      }
-
-      .history-list {
-        max-height: 320px;
       }
     }
   </style>
 </head>
 <body>
-  <div class="page-layout">
-    <main class="dice-app">
-      <div class="top-bar">
-        <h1>🎲 六面骰（1 - 6）</h1>
-        <a href="index.html" class="back-btn">← 返回主页</a>
-      </div>
-
-      <section class="control-panel">
-        <div class="player-row">
-          <label for="player-name-input" class="control-label">你的名称：</label>
-          <input
-            id="player-name-input"
-            type="text"
-            class="player-input"
-            maxlength="20"
-            placeholder="请输入名称（默认：玩家 1）"
-            oninput="handlePlayerNameChange(this.value)"
-          />
-        </div>
-
-        <div class="control-row">
-          <span class="control-label">选择骰子数量（1 ～ 10 颗，当前 <strong id="count-text">8</strong> 颗）：</span>
-          <button type="button" id="add-die-btn" class="add-btn" onclick="addDie()">+ 添加骰子</button>
-        </div>
-        <div id="count-pills" class="count-pills"></div>
-      </section>
-
-      <section id="dice-stage" class="dice-stage"></section>
-
-      <button type="button" id="roll-btn" class="roll-btn" onclick="rollDice()">
-        🎯 摇动骰子
+  <div class="page-shell">
+    <div class="floating-toolbar">
+      <button
+        type="button"
+        id="toggle-notebook-btn"
+        class="toggle-notebook-btn"
+        onclick="toggleNotebook()"
+      >
+        📖 隐藏记录本
       </button>
+    </div>
 
-      <section class="result-summary">
-        <div id="result-values" class="result-line">当前结果：尚未摇动</div>
-        <div id="result-stats" class="result-meta">六面点数范围：1、2、3、4、5、6</div>
-      </section>
-    </main>
-
-    <aside class="history-panel" aria-label="摇骰记录">
-      <div class="history-header">
-        <h2>📜 摇骰记录</h2>
-        <button type="button" class="reset-btn" onclick="resetCurrentPlayerCount()">
-          清零次数
-        </button>
-      </div>
-
-      <div class="stats-card">
-        <div class="current-player-stat">
-          <span>当前玩家：<strong id="current-player-display">玩家 1</strong></span>
-          <span class="stat-badge">已摇 <span id="current-player-count">0</span> 次</span>
+    <div id="page-layout" class="page-layout">
+      <main class="dice-app">
+        <div class="top-bar">
+          <h1>🎲 六面骰（1 - 6）</h1>
+          <a href="index.html" class="back-btn">← 返回主页</a>
         </div>
-        <div id="all-players-summary" class="player-count-chips"></div>
-      </div>
 
-      <div id="history-list" class="history-list"></div>
-    </aside>
+        <section class="control-panel">
+          <div class="player-row">
+            <label for="player-name-input" class="control-label">你的名称：</label>
+            <input
+              id="player-name-input"
+              type="text"
+              class="player-input"
+              maxlength="20"
+              placeholder="请输入你的名称（例如：阿明）"
+              oninput="handlePlayerNameInput(this.value)"
+            />
+          </div>
+          <p class="sync-hint">
+            当前为前端结构与本地演示阶段（后续接入数据库后，多部手机输入各自名称摇骰将实时同步到同一份记录本）。
+          </p>
+
+          <div class="control-row">
+            <span class="control-label">选择骰子数量（1 ～ 10 颗，当前 <strong id="count-text">8</strong> 颗）：</span>
+            <button type="button" id="add-die-btn" class="add-btn" onclick="addDie()">+ 添加骰子</button>
+          </div>
+          <div id="count-pills" class="count-pills"></div>
+        </section>
+
+        <section id="dice-stage" class="dice-stage"></section>
+
+        <button type="button" id="roll-btn" class="roll-btn" onclick="rollDice()">
+          🎯 摇动骰子
+        </button>
+
+        <section class="result-summary">
+          <div id="result-values" class="result-line">当前结果：尚未摇动</div>
+          <div id="result-stats" class="result-meta">六面点数范围：1、2、3、4、5、6</div>
+        </section>
+      </main>
+
+      <aside id="notebook-panel" class="notebook-panel" aria-label="多人摇骰记录本">
+        <div class="notebook-header">
+          <h2>📒 摇骰记录本</h2>
+          <div class="notebook-actions">
+            <button type="button" class="reset-btn" onclick="resetAllCounts()">清零次数</button>
+            <button type="button" class="hide-inner-btn" onclick="toggleNotebook()">隐藏</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-title">每位玩家汇总（名称 · 摇动次数 · 最后结果）</div>
+          <div id="player-ledger-cards" class="ledger-cards"></div>
+        </div>
+
+        <div class="feed-section">
+          <div class="section-title">最近摇动明细</div>
+          <div id="roll-feed-list" class="feed-list"></div>
+        </div>
+      </aside>
+    </div>
   </div>
 
   <script>
     const MIN_DICE = 1;
     const MAX_DICE = 10;
-    const STORAGE_KEY = "six_dice_records_v1";
 
-    // 默认 8 颗六面骰，可自由切换 1～10 颗或点击“添加骰子”
     let diceCount = 8;
     let currentValues = Array.from({ length: diceCount }, () => 1);
     let isRolling = false;
+    let isNotebookHidden = false;
 
-    // 玩家名称、每人次数统计与全部记录
-    let currentPlayerName = "玩家 1";
-    let playerCounts = {}; // { [playerName]: number }
-    let rollRecords = []; // { id, player, playerRollIndex, values, sum, combined, time }
+    // 预留的共享状态结构（后续可直接替换为数据库读取/Realtime 订阅）
+    // playersMap: { [name]: { name, rollCount, lastResultText, lastSum, lastCombined, lastTime } }
+    let playersMap = {};
+    let rollFeed = [];
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (typeof parsed.currentPlayerName === "string" && parsed.currentPlayerName.trim()) {
-          currentPlayerName = parsed.currentPlayerName.trim();
-        }
-        if (parsed.playerCounts && typeof parsed.playerCounts === "object") {
-          playerCounts = parsed.playerCounts;
-        }
-        if (Array.isArray(parsed.rollRecords)) {
-          rollRecords = parsed.rollRecords;
-        }
-      } catch (err) {
-        console.warn("读取本地记录失败：", err);
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getCurrentPlayerName() {
+      const input = document.getElementById("player-name-input");
+      const val = input ? input.value.trim() : "";
+      return val || "未命名玩家";
+    }
+
+    function handlePlayerNameInput() {
+      // 仅更新名称输入状态；实际摇动后会在记录本中记录该名称
+      const name = getCurrentPlayerName();
+      if (name !== "未命名玩家" && !playersMap[name]) {
+        playersMap[name] = {
+          name,
+          rollCount: 0,
+          lastResultText: "尚未摇动",
+          lastSum: null,
+          lastCombined: "",
+          lastTime: "--:--:--"
+        };
+        renderNotebook();
       }
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          currentPlayerName,
-          playerCounts,
-          rollRecords
-        }));
-      } catch (err) {
-        console.warn("保存本地记录失败：", err);
+    function toggleNotebook() {
+      isNotebookHidden = !isNotebookHidden;
+      const layout = document.getElementById("page-layout");
+      const topToggleBtn = document.getElementById("toggle-notebook-btn");
+
+      if (isNotebookHidden) {
+        layout.classList.add("notebook-hidden");
+        topToggleBtn.textContent = "📖 显示记录本";
+      } else {
+        layout.classList.remove("notebook-hidden");
+        topToggleBtn.textContent = "📖 隐藏记录本";
       }
     }
 
-    function getActivePlayerName() {
-      const inputEl = document.getElementById("player-name-input");
-      const val = inputEl ? inputEl.value.trim() : "";
-      return val || "玩家 1";
-    }
-
-    function handlePlayerNameChange(rawVal) {
-      const trimmed = rawVal.trim();
-      currentPlayerName = trimmed || "玩家 1";
-      if (!(currentPlayerName in playerCounts)) {
-        playerCounts[currentPlayerName] = 0;
-      }
-      renderHistoryPanel();
-      saveState();
-    }
-
-    function resetCurrentPlayerCount() {
-      const name = getActivePlayerName();
-      playerCounts[name] = 0;
-      renderHistoryPanel();
-      saveState();
+    function resetAllCounts() {
+      Object.keys(playersMap).forEach((name) => {
+        playersMap[name].rollCount = 0;
+      });
+      renderNotebook();
     }
 
     function formatTimeNow() {
@@ -581,70 +653,87 @@
       return `${hh}:${mm}:${ss}`;
     }
 
-    function appendRollRecord(player, values) {
-      if (!(player in playerCounts)) {
-        playerCounts[player] = 0;
-      }
-      playerCounts[player] += 1;
-      const playerRollIndex = playerCounts[player];
+    function recordPlayerRoll(playerName, values) {
       const sum = values.reduce((acc, n) => acc + n, 0);
       const combined = values.join("");
+      const resultText = values.join("、");
+      const timeStr = formatTimeNow();
 
-      rollRecords.unshift({
+      if (!playersMap[playerName]) {
+        playersMap[playerName] = {
+          name: playerName,
+          rollCount: 0,
+          lastResultText: "尚未摇动",
+          lastSum: null,
+          lastCombined: "",
+          lastTime: "--:--:--"
+        };
+      }
+
+      // 清零后再摇动时，rollCount 从 0 + 1 = 1 重新开始计算
+      playersMap[playerName].rollCount += 1;
+      playersMap[playerName].lastResultText = resultText;
+      playersMap[playerName].lastSum = sum;
+      playersMap[playerName].lastCombined = combined;
+      playersMap[playerName].lastTime = timeStr;
+
+      rollFeed.unshift({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        player,
-        playerRollIndex,
-        values: [...values],
+        playerName,
+        playerRollNumber: playersMap[playerName].rollCount,
+        resultText,
         sum,
         combined,
-        time: formatTimeNow()
+        time: timeStr
       });
 
-      renderHistoryPanel();
-      saveState();
+      renderNotebook();
     }
 
-    function renderHistoryPanel() {
-      const activeName = getActivePlayerName();
-      const count = playerCounts[activeName] || 0;
+    function renderNotebook() {
+      const cardsContainer = document.getElementById("player-ledger-cards");
+      const feedContainer = document.getElementById("roll-feed-list");
+      const playerList = Object.values(playersMap);
 
-      document.getElementById("current-player-display").textContent = activeName;
-      document.getElementById("current-player-count").textContent = count;
-
-      const chipsContainer = document.getElementById("all-players-summary");
-      const entries = Object.entries(playerCounts);
-      if (entries.length === 0) {
-        chipsContainer.innerHTML = `<span class="player-chip">${escapeHtml(activeName)}：0 次</span>`;
-      } else {
-        chipsContainer.innerHTML = entries
-          .map(([name, c]) => `<span class="player-chip">${escapeHtml(name)}：${c} 次</span>`)
-          .join("");
-      }
-
-      const listEl = document.getElementById("history-list");
-      if (rollRecords.length === 0) {
-        listEl.innerHTML = `<div class="history-empty">还没有摇骰记录，输入名称并点击「摇动骰子」开始吧。</div>`;
-        return;
-      }
-
-      listEl.innerHTML = rollRecords.map((rec) => `
-        <div class="history-item">
-          <div class="history-item-top">
-            <span class="history-player">${escapeHtml(rec.player)} · 第 ${rec.playerRollIndex} 次</span>
-            <span>${escapeHtml(rec.time)}</span>
+      if (playerList.length === 0) {
+        cardsContainer.innerHTML = `
+          <div class="ledger-empty">
+            还没有玩家记录。输入名称并点击「摇动骰子」后，这里会显示每位玩家的<strong>名称</strong>、<strong>摇动次数</strong>和<strong>最后结果</strong>。
           </div>
-          <div class="history-rolls">结果：${rec.values.join("、")}</div>
-          <div class="history-detail">${rec.values.length} 颗 ｜ 合计 ${rec.sum} ｜ 串联 ${escapeHtml(rec.combined)}</div>
-        </div>
-      `).join("");
-    }
+        `;
+      } else {
+        cardsContainer.innerHTML = playerList.map((p) => {
+          const hasRolled = p.lastSum !== null;
+          const detailLine = hasRolled
+            ? `最后结果：${escapeHtml(p.lastResultText)}（合计 ${p.lastSum} · 串联 ${escapeHtml(p.lastCombined)}）`
+            : `最后结果：${escapeHtml(p.lastResultText)}`;
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+          return `
+            <div class="player-ledger-card">
+              <div class="player-ledger-top">
+                <span class="player-ledger-name">${escapeHtml(p.name)}</span>
+                <span class="player-count-pill">已摇 ${p.rollCount} 次</span>
+              </div>
+              <div class="player-last-result">${detailLine}</div>
+              <div class="player-last-meta">更新时间：${escapeHtml(p.lastTime)}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (rollFeed.length === 0) {
+        feedContainer.innerHTML = `<div class="ledger-empty">暂无摇动明细</div>`;
+      } else {
+        feedContainer.innerHTML = rollFeed.map((item) => `
+          <div class="feed-item">
+            <div class="feed-item-head">
+              <span><strong>${escapeHtml(item.playerName)}</strong> · 第 ${item.playerRollNumber} 次</span>
+              <span>${escapeHtml(item.time)}</span>
+            </div>
+            <div class="feed-item-body">${escapeHtml(item.resultText)}（合计 ${item.sum}）</div>
+          </div>
+        `).join("");
+      }
     }
 
     function randomSixFace() {
@@ -706,18 +795,18 @@
       `).join("");
     }
 
-    function updateSummary(rolled = true) {
+    function updateSummary(rolled = true, playerName = "") {
       const valuesEl = document.getElementById("result-values");
       const statsEl = document.getElementById("result-stats");
 
       if (!rolled) {
-        valuesEl.textContent = `已准备 ${diceCount} 颗六面骰，点击下方「摇动骰子」查看结果`;
+        valuesEl.textContent = `已准备 ${diceCount} 颗六面骰，输入名称后点击「摇动骰子」`;
         statsEl.textContent = "每颗点数范围：1、2、3、4、5、6";
         return;
       }
 
       const sum = currentValues.reduce((acc, n) => acc + n, 0);
-      valuesEl.textContent = `摇出 ${currentValues.length} 颗结果：${currentValues.join("、")}`;
+      valuesEl.textContent = `【${playerName}】摇出 ${currentValues.length} 颗结果：${currentValues.join("、")}`;
       statsEl.textContent = `合计点数：${sum} ｜ 串联数字：${currentValues.join("")}`;
     }
 
@@ -726,9 +815,10 @@
       isRolling = true;
       document.getElementById("roll-btn").disabled = true;
 
-      const player = getActivePlayerName();
-      document.getElementById("player-name-input").value = player;
-      currentPlayerName = player;
+      const playerName = getCurrentPlayerName();
+      if (document.getElementById("player-name-input").value.trim() === "") {
+        document.getElementById("player-name-input").value = playerName;
+      }
 
       let ticks = 0;
       const maxTicks = 8;
@@ -742,27 +832,19 @@
           clearInterval(timer);
           currentValues = Array.from({ length: diceCount }, () => randomSixFace());
           renderDice(false);
-          updateSummary(true);
-          appendRollRecord(player, currentValues);
+          updateSummary(true, playerName);
+          recordPlayerRoll(playerName, currentValues);
           isRolling = false;
           document.getElementById("roll-btn").disabled = false;
         }
       }, 65);
     }
 
-    loadState();
-    document.getElementById("player-name-input").value = currentPlayerName;
-    if (!(currentPlayerName in playerCounts)) {
-      playerCounts[currentPlayerName] = 0;
-    }
-
     initCountPills();
     syncControls();
     renderDice(false);
     updateSummary(false);
-    renderHistoryPanel();
+    renderNotebook();
   </script>
 </body>
 </html>
-
-```
