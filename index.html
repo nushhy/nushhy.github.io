@@ -139,11 +139,6 @@
       border-color: var(--gold-accent);
     }
 
-    .nav-btn.private-btn {
-      background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%);
-      border-color: rgba(74, 222, 128, 0.45);
-    }
-
     .nav-btn.dice-btn {
       background: linear-gradient(135deg, #173b2e 0%, #1e4d46 100%);
       border-color: rgba(56, 189, 248, 0.45);
@@ -211,26 +206,7 @@
       </a>
     </div>
 
-    <!-- 功能 2：私人内容集 -->
-    <div class="feature-row">
-      <button
-        type="button"
-        id="lock-btn-private"
-        class="lock-btn"
-        title="点击锁定或解锁私人内容集"
-        onclick="handleLockClick('private')"
-      >🔒</button>
-      <a
-        href="private.html"
-        class="nav-btn private-btn"
-        onclick="return handleFeatureEnter(event, 'private', 'private.html')"
-      >
-        <span>🎬 私人内容集</span>
-        <span id="state-private" class="btn-state">已锁定</span>
-      </a>
-    </div>
-
-    <!-- 功能 3：骰子 -->
+    <!-- 功能 2：骰子 -->
     <div class="feature-row">
       <button
         type="button"
@@ -249,7 +225,7 @@
       </a>
     </div>
 
-    <!-- 功能 4：Ukulele -->
+    <!-- 功能 3：Ukulele -->
     <div class="feature-row">
       <button
         type="button"
@@ -268,7 +244,7 @@
       </a>
     </div>
 
-    <!-- 功能 5：飞机大战 -->
+    <!-- 功能 4：飞机大战 -->
     <div class="feature-row">
       <a
         href="game.html"
@@ -285,14 +261,12 @@
 
     const LOCK_KEYS = {
       gold: "works_lock_gold",
-      private: "works_lock_private",
       dice: "works_lock_dice",
       uke: "works_lock_uke"
     };
 
     const FEATURE_NAMES = {
       gold: "金币交易所",
-      private: "私人内容集",
       dice: "骰子",
       uke: "Ukulele"
     };
