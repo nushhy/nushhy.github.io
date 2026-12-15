@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>六面骰 · 个人作品集合</title>
+  <style>
+    :root {
+      --forest-deep: #132a1c;
+      --forest-mid: #1f422d;
+      --forest-card: rgba(24, 52, 35, 0.92);
+      --leaf-accent: #4ade80;
+      --text-main: #ecfdf5;
+      --text-muted: #a7f3d0;
+      --border-soft: rgba(167, 243, 208, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(74, 222, 128, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(22, 101, 52, 0.35), transparent 50%),
+        linear-gradient(160deg, var(--forest-deep) 0%, #0b1911 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .page-shell {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .floating-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .sync-status {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: rgba(11, 25, 17, 0.72);
+    }
+
+    .sync-status.live {
+      color: #86efac;
+      border-color: rgba(74, 222, 128, 0.5);
+    }
+
+    .toggle-notebook-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      background: rgba(24, 52, 35, 0.92);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-notebook-btn:hover {
+      background: var(--forest-mid);
+      border-color: var(--leaf-accent);
+    }
+
+    .page-layout {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .page-layout.notebook-hidden {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .page-layout.notebook-hidden .notebook-panel {
+      display: none;
+    }
+
+    .dice-app,
+    .notebook-panel {
+      background: var(--forest-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .top-bar h1 {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .back-btn {
+      text-decoration: none;
+      color: var(--text-main);
+      font-size: 13px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: rgba(11, 25, 17, 0.75);
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .back-btn:hover {
+      background: var(--forest-mid);
+    }
+
+    .control-panel {
+      background: rgba(11, 25, 17, 0.65);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .player-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .player-input {
+      flex: 1;
+      min-width: 170px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: rgba(24, 52, 35, 0.85);
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .player-input:focus {
+      border-color: var(--leaf-accent);
+    }
+
+    .player-input::placeholder {
+      color: rgba(167, 243, 208, 0.5);
+    }
+
+    .sync-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .control-label {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .count-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .count-pill {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--forest-mid);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .count-pill:hover {
+      border-color: var(--leaf-accent);
+    }
+
+    .count-pill.active {
+      background: var(--leaf-accent);
+      color: #0b1911;
+      border-color: var(--leaf-accent);
+    }
+
+    .add-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(74, 222, 128, 0.5);
+      background: rgba(74, 222, 128, 0.15);
+      color: #86efac;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .add-btn:hover:not(:disabled) {
+      background: rgba(74, 222, 128, 0.25);
+    }
+
+    .add-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .dice-stage {
+      min-height: 165px;
+      background: rgba(11, 25, 17, 0.55);
+      border: 1px dashed var(--border-soft);
+      border-radius: 16px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+      gap: 16px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .die-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .die-face {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      background: #f8fafc;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 -3px 0 #cbd5e1;
+      transition: transform 0.15s ease;
+    }
+
+    .die-face.rolling {
+      animation: shake 0.14s infinite alternate;
+    }
+
+    @keyframes shake {
+      from { transform: rotate(-10deg) scale(1.04); }
+      to { transform: rotate(10deg) scale(1.04); }
+    }
+
+    .die-index {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .roll-btn {
+      width: 100%;
+      padding: 15px 24px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      color: #062111;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.3);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .roll-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+
+    .roll-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .roll-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .result-summary {
+      background: rgba(11, 25, 17, 0.72);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .result-line {
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .result-meta {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .notebook-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .notebook-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .notebook-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .reset-btn,
+    .hide-inner-btn {
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .reset-btn {
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+    }
+
+    .reset-btn:hover {
+      background: rgba(239, 68, 68, 0.28);
+    }
+
+    .hide-inner-btn {
+      border: 1px solid var(--border-soft);
+      background: rgba(11, 25, 17, 0.75);
+      color: var(--text-muted);
+    }
+
+    .hide-inner-btn:hover {
+      background: var(--forest-mid);
+      color: var(--text-main);
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .ledger-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ledger-empty {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 24px 12px;
+      border: 1px dashed var(--border-soft);
+      border-radius: 14px;
+      background: rgba(11, 25, 17, 0.4);
+    }
+
+    .player-ledger-card {
+      background: rgba(11, 25, 17, 0.75);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .player-ledger-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .player-ledger-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--leaf-accent);
+      word-break: break-word;
+    }
+
+    .player-count-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(74, 222, 128, 0.16);
+      color: var(--leaf-accent);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      white-space: nowrap;
+    }
+
+    .player-last-result {
+      font-size: 13px;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .player-last-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .feed-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .feed-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .feed-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .feed-list::-webkit-scrollbar-thumb {
+      background: rgba(167, 243, 208, 0.25);
+      border-radius: 999px;
+    }
+
+    .feed-item {
+      background: rgba(11, 25, 17, 0.55);
+      border: 1px solid rgba(167, 243, 208, 0.14);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .feed-item-head {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+    }
+
+    .feed-item-body {
+      color: var(--text-main);
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    @media (max-width: 900px) {
+      .page-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="floating-toolbar">
+      <span id="sync-status" class="sync-status">⏳ 正在连接云端记录本...</span>
+      <button
+        type="button"
+        id="toggle-notebook-btn"
+        class="toggle-notebook-btn"
+        onclick="toggleNotebook()"
+      >
+        📖 隐藏记录本
+      </button>
+    </div>
+
+    <div id="page-layout" class="page-layout">
+      <main class="dice-app">
+        <div class="top-bar">
+          <h1>🎲 六面骰（1 - 6）</h1>
+          <a href="index.html" class="back-btn">← 返回主页</a>
+        </div>
+
+        <section class="control-panel">
+          <div class="player-row">
+            <label for="player-name-input" class="control-label">你的名称：</label>
+            <input
+              id="player-name-input"
+              type="text"
+              class="player-input"
+              maxlength="20"
+              placeholder="请输入你的名称（例如：阿明）"
+              oninput="handlePlayerNameInput(this.value)"
+            />
+          </div>
+          <p class="sync-hint">
+            已连接云端记录本（房间：<strong>default</strong>）。两部手机输入各自名称摇骰后，每位玩家的<strong>名称</strong>、<strong>摇动次数</strong>和<strong>最后结果</strong>会实时同步。
+          </p>
+
+          <div class="control-row">
+            <span class="control-label">选择骰子数量（1 ～ 10 颗，当前 <strong id="count-text">8</strong> 颗）：</span>
+            <button type="button" id="add-die-btn" class="add-btn" onclick="addDie()">+ 添加骰子</button>
+          </div>
+          <div id="count-pills" class="count-pills"></div>
+        </section>
+
+        <section id="dice-stage" class="dice-stage"></section>
+
+        <button type="button" id="roll-btn" class="roll-btn" onclick="rollDice()">
+          🎯 摇动骰子
+        </button>
+
+        <section class="result-summary">
+          <div id="result-values" class="result-line">当前结果：尚未摇动</div>
+          <div id="result-stats" class="result-meta">六面点数范围：1、2、3、4、5、6</div>
+        </section>
+      </main>
+
+      <aside id="notebook-panel" class="notebook-panel" aria-label="多人摇骰记录本">
+        <div class="notebook-header">
+          <h2>📒 摇骰记录本</h2>
+          <div class="notebook-actions">
+            <button type="button" class="reset-btn" onclick="resetCurrentPlayerCount()">清零次数</button>
+            <button type="button" class="hide-inner-btn" onclick="toggleNotebook()">隐藏</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-title">每位玩家汇总（名称 · 摇动次数 · 最后结果）</div>
+          <div id="player-ledger-cards" class="ledger-cards"></div>
+        </div>
+
+        <div class="feed-section">
+          <div class="section-title">最近摇动明细</div>
+          <div id="roll-feed-list" class="feed-list"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://vrrhfqdidemaefuuutjc.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_fVIj_Uw9pioHmqLIEhu4cQ_r6JYYgif";
+    const ROOM_CODE = "default";
+    const PLAYERS_TABLE = "dice_players";
+    const ROLLS_TABLE = "dice_rolls";
+
+    const MIN_DICE = 1;
+    const MAX_DICE = 10;
+
+    let diceCount = 8;
+    let currentValues = Array.from({ length: diceCount }, () => 1);
+    let isRolling = false;
+    let isNotebookHidden = false;
+
+    // playersMap: { [name]: { name, rollCount, lastResultText, lastSum, lastCombined, lastTime } }
+    let playersMap = {};
+    let rollFeed = [];
+
+    const sbClient = (window.supabase && typeof window.supabase.createClient === "function")
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    function setSyncStatus(text, isLive = false) {
+      const el = document.getElementById("sync-status");
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle("live", isLive);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getCurrentPlayerName() {
+      const input = document.getElementById("player-name-input");
+      const val = input ? input.value.trim() : "";
+      return val || "未命名玩家";
+    }
+
+    function handlePlayerNameInput() {
+      renderNotebook();
+    }
+
+    function toggleNotebook() {
+      isNotebookHidden = !isNotebookHidden;
+      const layout = document.getElementById("page-layout");
+      const topToggleBtn = document.getElementById("toggle-notebook-btn");
+
+      if (isNotebookHidden) {
+        layout.classList.add("notebook-hidden");
+        topToggleBtn.textContent = "📖 显示记录本";
+      } else {
+        layout.classList.remove("notebook-hidden");
+        topToggleBtn.textContent = "📖 隐藏记录本";
+      }
+    }
+
+    function formatTimeFromIso(isoStr) {
+      const d = isoStr ? new Date(isoStr) : new Date();
+      if (Number.isNaN(d.getTime())) return "--:--:--";
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      const ss = String(d.getSeconds()).padStart(2, "0");
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    async function loadCloudNotebook() {
+      if (!sbClient) {
+        setSyncStatus("⚠️ SDK 未加载，当前仅本地显示", false);
+        return;
+      }
+
+      try {
+        const [playersRes, rollsRes] = await Promise.all([
+          sbClient
+            .from(PLAYERS_TABLE)
+            .select("*")
+            .eq("room_code", ROOM_CODE)
+            .order("updated_at", { ascending: false }),
+          sbClient
+            .from(ROLLS_TABLE)
+            .select("*")
+            .eq("room_code", ROOM_CODE)
+            .order("id", { ascending: false })
+            .limit(40)
+        ]);
+
+        if (playersRes.error) throw playersRes.error;
+        if (rollsRes.error) throw rollsRes.error;
+
+        const nextPlayers = {};
+        (playersRes.data || []).forEach((row) => {
+          nextPlayers[row.player_name] = {
+            name: row.player_name,
+            rollCount: Number(row.roll_count || 0),
+            lastResultText: row.last_result_text || "尚未摇动",
+            lastSum: row.last_sum === null || row.last_sum === undefined ? null : Number(row.last_sum),
+            lastCombined: row.last_combined || "",
+            lastTime: formatTimeFromIso(row.updated_at)
+          };
+        });
+        playersMap = nextPlayers;
+
+        rollFeed = (rollsRes.data || []).map((row) => ({
+          id: row.id,
+          playerName: row.player_name,
+          playerRollNumber: Number(row.player_roll_number || 0),
+          resultText: row.result_text || "",
+          sum: Number(row.sum_val || 0),
+          combined: row.combined_text || "",
+          time: formatTimeFromIso(row.created_at)
+        }));
+
+        renderNotebook();
+        setSyncStatus("🟢 云端实时同步已连接", true);
+      } catch (err) {
+        console.error("加载云端记录本失败：", err);
+        setSyncStatus("⚠️ 云端读取失败，请检查表与权限", false);
+      }
+    }
+
+    function subscribeRealtime() {
+      if (!sbClient) return;
+
+      sbClient
+        .channel("dice-notebook-realtime-" + ROOM_CODE)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: PLAYERS_TABLE, filter: `room_code=eq.${ROOM_CODE}` },
+          () => {
+            loadCloudNotebook();
+          }
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: ROLLS_TABLE, filter: `room_code=eq.${ROOM_CODE}` },
+          () => {
+            loadCloudNotebook();
+          }
+        )
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") {
+            setSyncStatus("🟢 云端实时同步已连接", true);
+          }
+        });
+    }
+
+    async function resetCurrentPlayerCount() {
+      const targetName = getCurrentPlayerName();
+      if (document.getElementById("player-name-input").value.trim() === "") {
+        document.getElementById("player-name-input").value = targetName;
+      }
+
+      const existing = playersMap[targetName] || {
+        name: targetName,
+        rollCount: 0,
+        lastResultText: "尚未摇动",
+        lastSum: null,
+        lastCombined: "",
+        lastTime: formatTimeFromIso(new Date().toISOString())
+      };
+
+      // 清零后下次摇动将从 1 重新计算
+      playersMap[targetName] = {
+        ...existing,
+        rollCount: 0,
+        lastTime: formatTimeFromIso(new Date().toISOString())
+      };
+      renderNotebook();
+
+      if (!sbClient) return;
+
+      try {
+        const { error } = await sbClient
+          .from(PLAYERS_TABLE)
+          .upsert({
+            room_code: ROOM_CODE,
+            player_name: targetName,
+            roll_count: 0,
+            last_result_text: existing.lastResultText,
+            last_sum: existing.lastSum,
+            last_combined: existing.lastCombined,
+            updated_at: new Date().toISOString()
+          }, { onConflict: "room_code,player_name" });
+
+        if (error) throw error;
+        await loadCloudNotebook();
+      } catch (err) {
+        console.error("清零次数失败：", err);
+        setSyncStatus("⚠️ 清零同步失败", false);
+      }
+    }
+
+    async function recordPlayerRoll(playerName, values) {
+      const sum = values.reduce((acc, n) => acc + n, 0);
+      const combined = values.join("");
+      const resultText = values.join("、");
+      const nowIso = new Date().toISOString();
+      const timeStr = formatTimeFromIso(nowIso);
+
+      let prevCount = 0;
+      if (sbClient) {
+        const { data: latestRow } = await sbClient
+          .from(PLAYERS_TABLE)
+          .select("roll_count")
+          .eq("room_code", ROOM_CODE)
+          .eq("player_name", playerName)
+          .maybeSingle();
+
+        if (latestRow && typeof latestRow.roll_count === "number") {
+          prevCount = latestRow.roll_count;
+        } else if (playersMap[playerName]) {
+          prevCount = playersMap[playerName].rollCount;
+        }
+      } else if (playersMap[playerName]) {
+        prevCount = playersMap[playerName].rollCount;
+      }
+
+      const nextCount = prevCount + 1;
+
+      playersMap[playerName] = {
+        name: playerName,
+        rollCount: nextCount,
+        lastResultText: resultText,
+        lastSum: sum,
+        lastCombined: combined,
+        lastTime: timeStr
+      };
+
+      rollFeed.unshift({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        playerName,
+        playerRollNumber: nextCount,
+        resultText,
+        sum,
+        combined,
+        time: timeStr
+      });
+
+      renderNotebook();
+
+      if (!sbClient) return;
+
+      try {
+        const upsertRes = await sbClient
+          .from(PLAYERS_TABLE)
+          .upsert({
+            room_code: ROOM_CODE,
+            player_name: playerName,
+            roll_count: nextCount,
+            last_result_text: resultText,
+            last_sum: sum,
+            last_combined: combined,
+            last_dice_count: values.length,
+            updated_at: nowIso
+          }, { onConflict: "room_code,player_name" });
+
+        if (upsertRes.error) throw upsertRes.error;
+
+        const insertRollRes = await sbClient
+          .from(ROLLS_TABLE)
+          .insert({
+            room_code: ROOM_CODE,
+            player_name: playerName,
+            player_roll_number: nextCount,
+            values_arr: values,
+            result_text: resultText,
+            sum_val: sum,
+            combined_text: combined,
+            created_at: nowIso
+          });
+
+        if (insertRollRes.error) throw insertRollRes.error;
+        await loadCloudNotebook();
+      } catch (err) {
+        console.error("写入摇骰记录失败：", err);
+        setSyncStatus("⚠️ 写入云端失败", false);
+      }
+    }
+
+    function renderNotebook() {
+      const cardsContainer = document.getElementById("player-ledger-cards");
+      const feedContainer = document.getElementById("roll-feed-list");
+      const playerList = Object.values(playersMap);
+
+      if (playerList.length === 0) {
+        cardsContainer.innerHTML = `
+          <div class="ledger-empty">
+            还没有玩家记录。输入名称并点击「摇动骰子」后，这里会显示每位玩家的<strong>名称</strong>、<strong>摇动次数</strong>和<strong>最后结果</strong>。
+          </div>
+        `;
+      } else {
+        cardsContainer.innerHTML = playerList.map((p) => {
+          const hasRolled = p.lastSum !== null;
+          const detailLine = hasRolled
+            ? `最后结果：${escapeHtml(p.lastResultText)}（合计 ${p.lastSum} · 串联 ${escapeHtml(p.lastCombined)}）`
+            : `最后结果：${escapeHtml(p.lastResultText)}`;
+
+          return `
+            <div class="player-ledger-card">
+              <div class="player-ledger-top">
+                <span class="player-ledger-name">${escapeHtml(p.name)}</span>
+                <span class="player-count-pill">已摇 ${p.rollCount} 次</span>
+              </div>
+              <div class="player-last-result">${detailLine}</div>
+              <div class="player-last-meta">更新时间：${escapeHtml(p.lastTime)}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (rollFeed.length === 0) {
+        feedContainer.innerHTML = `<div class="ledger-empty">暂无摇动明细</div>`;
+      } else {
+        feedContainer.innerHTML = rollFeed.map((item) => `
+          <div class="feed-item">
+            <div class="feed-item-head">
+              <span><strong>${escapeHtml(item.playerName)}</strong> · 第 ${item.playerRollNumber} 次</span>
+              <span>${escapeHtml(item.time)}</span>
+            </div>
+            <div class="feed-item-body">${escapeHtml(item.resultText)}（合计 ${item.sum}）</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function randomSixFace() {
+      return Math.floor(Math.random() * 6) + 1;
+    }
+
+    function initCountPills() {
+      const container = document.getElementById("count-pills");
+      container.innerHTML = "";
+
+      for (let i = MIN_DICE; i <= MAX_DICE; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "count-pill" + (i === diceCount ? " active" : "");
+        btn.textContent = i;
+        btn.onclick = () => setDiceCount(i);
+        container.appendChild(btn);
+      }
+    }
+
+    function setDiceCount(newCount) {
+      if (isRolling) return;
+      diceCount = Math.max(MIN_DICE, Math.min(MAX_DICE, newCount));
+
+      if (currentValues.length < diceCount) {
+        while (currentValues.length < diceCount) {
+          currentValues.push(randomSixFace());
+        }
+      } else if (currentValues.length > diceCount) {
+        currentValues = currentValues.slice(0, diceCount);
+      }
+
+      syncControls();
+      renderDice(false);
+    }
+
+    function addDie() {
+      if (isRolling || diceCount >= MAX_DICE) return;
+      setDiceCount(diceCount + 1);
+    }
+
+    function syncControls() {
+      document.getElementById("count-text").textContent = diceCount;
+      document.getElementById("add-die-btn").disabled = diceCount >= MAX_DICE;
+
+      const pills = document.querySelectorAll(".count-pill");
+      pills.forEach((pill, idx) => {
+        pill.classList.toggle("active", idx + 1 === diceCount);
+      });
+    }
+
+    function renderDice(rollingState) {
+      const stage = document.getElementById("dice-stage");
+      stage.innerHTML = currentValues.map((val, idx) => `
+        <div class="die-item">
+          <div class="die-face ${rollingState ? "rolling" : ""}">${val}</div>
+          <span class="die-index">第 ${idx + 1} 颗</span>
+        </div>
+      `).join("");
+    }
+
+    function updateSummary(rolled = true, playerName = "") {
+      const valuesEl = document.getElementById("result-values");
+      const statsEl = document.getElementById("result-stats");
+
+      if (!rolled) {
+        valuesEl.textContent = `已准备 ${diceCount} 颗六面骰，输入名称后点击「摇动骰子」`;
+        statsEl.textContent = "每颗点数范围：1、2、3、4、5、6";
+        return;
+      }
+
+      const sum = currentValues.reduce((acc, n) => acc + n, 0);
+      valuesEl.textContent = `【${playerName}】摇出 ${currentValues.length} 颗结果：${currentValues.join("、")}`;
+      statsEl.textContent = `合计点数：${sum} ｜ 串联数字：${currentValues.join("")}`;
+    }
+
+    function rollDice() {
+      if (isRolling) return;
+      isRolling = true;
+      document.getElementById("roll-btn").disabled = true;
+
+      const playerName = getCurrentPlayerName();
+      if (document.getElementById("player-name-input").value.trim() === "") {
+        document.getElementById("player-name-input").value = playerName;
+      }
+
+      let ticks = 0;
+      const maxTicks = 8;
+
+      const timer = setInterval(() => {
+        currentValues = Array.from({ length: diceCount }, () => randomSixFace());
+        renderDice(true);
+        ticks++;
+
+        if (ticks >= maxTicks) {
+          clearInterval(timer);
+          currentValues = Array.from({ length: diceCount }, () => randomSixFace());
+          renderDice(false);
+          updateSummary(true, playerName);
+          recordPlayerRoll(playerName, currentValues);
+          isRolling = false;
+          document.getElementById("roll-btn").disabled = false;
+        }
+      }, 65);
+    }
+
+    initCountPills();
+    syncControls();
+    renderDice(false);
+    updateSummary(false);
+    renderNotebook();
+    loadCloudNotebook();
+    subscribeRealtime();
+  </script>
+</body>
+</html>
