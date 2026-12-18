@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-    <meta name="robots" content="index,follow" />
+  <meta name="robots" content="index,follow" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>帝企鹅 1 - 泡泡糖怪物模式</title>
   <style>
@@ -15,7 +15,7 @@
       flex-direction: column;
       align-items: center;
       padding: 12px;
-      padding-bottom: 160px;
+      padding-bottom: 190px;
       color: #023e8a;
     }
     body.mode-desktop { padding-bottom: 24px; }
@@ -133,6 +133,17 @@
       box-shadow: 0 6px 16px rgba(2, 62, 138, 0.22);
     }
     .action-btns button { padding: 14px 20px; font-size: 16px; }
+    .action-btns button.cross-btn {
+      background: rgba(254, 243, 199, 0.96);
+      border-color: #b45309;
+      color: #78350f;
+      font-size: 15px;
+      padding: 12px 18px;
+    }
+    .action-btns button.cross-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
     .action-btns button.cheat-btn {
       background: rgba(255, 235, 238, 0.95);
       border-color: #d62828;
@@ -163,7 +174,7 @@
       <button type="button" class="mode-switch-btn" onclick="toggleInputMode()">模式：电脑</button>
     </div>
     <span id="stage-info">第 1 / 3 关</span>
-    <span id="stats-info">🔵 1 | ⚡ 1 | 👟 2.2 | ❤️ 2</span>
+    <span id="stats-info">🔵 1 | ⚡ 1 | 👟 2.2 | ❤️ 2 | 💥 就绪</span>
   </div>
 
   <div class="game-wrap">
@@ -190,11 +201,12 @@
     </div>
     <div class="action-btns">
       <button type="button" id="btn-cheat" class="cheat-btn" title="测试强化：三项+5，针+99，右侧生成梯形">💀</button>
+      <button type="button" id="btn-cross" class="cross-btn" title="十字清屏（冷却 30 秒）">💥 十字</button>
       <button type="button" id="btn-needle">❤️ 针</button>
       <button type="button" id="btn-bomb">🔵 炸弹</button>
     </div>
   </div>
-  <div id="tip" class="tip">电脑模式：WASD/方向键移动 · 空格放炸弹 · E/Shift 用针 · R 键 💀 测试模式</div>
+  <div id="tip" class="tip">电脑模式：WASD/方向键移动 · 空格放炸弹 · Q 十字清屏(30s) · E/Shift 用针 · R 键 💀 测试模式</div>
   <div id="err-bar" class="err-bar"></div>
 
   <script>
@@ -214,12 +226,16 @@
     const statsInfo = document.getElementById('stats-info');
     const switchModeBtn = document.querySelector('.mode-switch-btn');
     const tipEl = document.getElementById('tip');
+    const crossBtn = document.getElementById('btn-cross');
 
     const COLS = 15, ROWS = 13, TILE = 40;
+    const CROSS_COOLDOWN_MS = 30000;
     let inputMode = 'desktop';
     let map = [], bombs = [], flames = [], items = [], slidingBlocks = [], popEffects = [], enemies = [];
     let stage = 1;
     let gameState = 'modeSelect';
+    let lastCrossTime = -CROSS_COOLDOWN_MS;
+    let lastHudSec = -1;
 
     const player = {
       x: 1.5 * TILE, y: 1.5 * TILE, speed: 2.2,
@@ -237,8 +253,8 @@
       }
       if (tipEl) {
         tipEl.textContent = mode === 'desktop'
-          ? '电脑模式：WASD/方向键移动 · 空格放炸弹 · E/Shift 用针 · R 键 💀 测试模式'
-          : '平板模式：左下方向键 · 右下「炸弹」「针」「💀 测试模式」';
+          ? '电脑模式：WASD/方向键移动 · 空格放炸弹 · Q 十字清屏(30s) · E/Shift 用针 · R 键 💀 测试模式'
+          : '平板模式：左下方向键 · 右下「炸弹」「针」「💥 十字」「💀 测试模式」';
       }
       Object.keys(keys).forEach(k => { keys[k] = false; });
     }
@@ -273,9 +289,21 @@
       overlay.classList.remove('hidden');
     }
 
+    function getCrossRemainingSec() {
+      const remMs = Math.max(0, CROSS_COOLDOWN_MS - (performance.now() - lastCrossTime));
+      return Math.ceil(remMs / 1000);
+    }
+
     function updateHUD() {
+      const remSec = getCrossRemainingSec();
+      const crossText = remSec > 0 ? `剩${remSec}s` : '就绪';
       stageInfo.textContent = `第 ${stage} / 3 关`;
-      statsInfo.textContent = `🔵 ${player.maxBombs} | ⚡ ${player.power} | 👟 ${player.speed.toFixed(1)} | ❤️ ${player.needles}`;
+      statsInfo.textContent = `🔵 ${player.maxBombs} | ⚡ ${player.power} | 👟 ${player.speed.toFixed(1)} | ❤️ ${player.needles} | 💥 ${crossText}`;
+      if (crossBtn) {
+        crossBtn.disabled = remSec > 0;
+        crossBtn.textContent = remSec > 0 ? `💥 ${remSec}s` : '💥 十字';
+      }
+      lastHudSec = remSec;
     }
 
     function spawnItemAt(c, r, type) {
@@ -286,7 +314,7 @@
       items.push({ c, r, type });
     }
 
-    // 测试者模式：速度+5、威力+5、水泡+5、自救针+99；右侧1格生成坦克，右侧2格生成梯形
+    // 测试者模式：速度+5、威力+5、水泡+5、自救针+99；右侧2格生成梯形
     function activateTestBoost() {
       if (gameState !== 'playing') return;
       player.speed += 5;
@@ -303,6 +331,32 @@
         text: '💀 +5 针+99',
         timer: 45
       });
+    }
+
+    function triggerCrossBlast() {
+      if (gameState !== 'playing' || player.trapped) return;
+      const now = performance.now();
+      if (now - lastCrossTime < CROSS_COOLDOWN_MS) return;
+      lastCrossTime = now;
+
+      const pc = Math.floor(player.x / TILE);
+      const pr = Math.floor(player.y / TILE);
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+
+      explodeAt(pc, pr, 0);
+      dirs.forEach(([dc, dr]) => {
+        for (let step = 1; step < Math.max(COLS, ROWS); step++) {
+          const nc = pc + dc * step;
+          const nr = pr + dr * step;
+          if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || map[nr][nc] === 1) break;
+          const wasBox = map[nr][nc] === 2;
+          explodeAt(nc, nr, 0);
+          if (wasBox) break;
+        }
+      });
+
+      popEffects.push({ x: player.x, y: player.y - 26, text: '💥 十字爆破', timer: 45 });
+      updateHUD();
     }
 
     function buildMap() {
@@ -346,7 +400,6 @@
           enemies.push({ type: 'elite', x: (c+0.5)*TILE, y: (r+0.5)*TILE, hp: 2, maxHp: 2, speed: 1.2, dir: Math.floor(Math.random()*4), stunned: 0, invuln: 0, hasSpikeUnder: false });
         });
       } else {
-        // Boss 默认脚下有不可见的尖刺钉（不绘制），且不是小怪
         enemies.push({
           type: 'boss', x: 7.5 * TILE, y: 6.5 * TILE,
           hp: 6, maxHp: 6, speed: 0.9, dir: 0, stunned: 0, invuln: 0, skillTimer: 240,
@@ -359,7 +412,7 @@
       stage = newStage;
       bombs = []; flames = []; items = []; slidingBlocks = []; popEffects = [];
       if (resetPlayer) {
-        player.maxBombs = 1; player.power = 1; player.speed = 2.2; player.needles = 2; 
+        player.maxBombs = 1; player.power = 1; player.speed = 2.2; player.needles = 2;
       }
       player.x = 1.5 * TILE; player.y = 1.5 * TILE;
       player.trapped = false; player.trapTimer = 0; player.invuln = 60; player.pushTarget = null;
@@ -458,6 +511,9 @@
     }
 
     function update() {
+      if (gameState === 'playing' && getCrossRemainingSec() !== lastHudSec) {
+        updateHUD();
+      }
       if (gameState !== 'playing') return;
       if (player.invuln > 0) player.invuln--;
 
@@ -532,7 +588,8 @@
 
       for (let i = flames.length - 1; i >= 0; i--) {
         const f = flames[i]; f.timer--;
-        if (player.invuln <= 0 && !player.trapped && f.c === pc && f.r === pr) {{ player.trapped = true; player.trapTimer = 180; }
+        if (player.invuln <= 0 && !player.trapped && f.c === pc && f.r === pr) {
+          player.trapped = true; player.trapTimer = 180;
         }
         enemies.forEach(e => {
           if (e.invuln > 0) return;
@@ -571,7 +628,8 @@
             });
           }
         }
-        if (player.invuln <= 0 && !player.trapped && Math.hypot(e.x - player.x, e.y - player.y) < (e.type === 'boss' ? 28 : 22)) {{ player.trapped = true; player.trapTimer = 180; }
+        if (player.invuln <= 0 && !player.trapped && Math.hypot(e.x - player.x, e.y - player.y) < (e.type === 'boss' ? 28 : 22)) {
+          player.trapped = true; player.trapTimer = 180;
         }
       }
 
@@ -668,6 +726,7 @@
     window.addEventListener('keydown', e => {
       keys[e.code] = true;
       if (e.code === 'Space') { e.preventDefault(); placeBomb(); }
+      if (e.code === 'KeyQ' && !e.repeat) { e.preventDefault(); triggerCrossBlast(); }
       if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') useNeedle();
       if (e.code === 'KeyR' && !e.repeat) { e.preventDefault(); activateTestBoost(); }
     });
@@ -685,6 +744,7 @@
     });
     document.getElementById('btn-bomb').addEventListener('pointerdown', e => { e.preventDefault(); placeBomb(); });
     document.getElementById('btn-needle').addEventListener('pointerdown', e => { e.preventDefault(); useNeedle(); });
+    if (crossBtn) crossBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerCrossBlast(); });
     document.getElementById('btn-cheat').addEventListener('pointerdown', e => { e.preventDefault(); activateTestBoost(); });
 
     applyInputMode('desktop');
