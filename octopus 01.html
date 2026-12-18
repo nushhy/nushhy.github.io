@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-    <meta name="robots" content="index,follow" />
+  <meta name="robots" content="index,follow" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>章鱼 01 - 泡泡糖怪物模式</title>
   <style>
@@ -172,7 +172,7 @@
     <canvas id="game" width="600" height="520"></canvas>
     <div id="overlay" class="overlay">
       <h2 id="ov-title">🐙 章鱼 01</h2>
-      <p id="ov-desc">💻 电脑模式（键盘） · 📱 平板模式（触控）</p>
+      <p id="ov-desc">开局自带踢鞋，撞击水泡即可踢飞！<br>💻 电脑模式（键盘） · 📱 平板模式（触控）</p>
       <div id="mode-picker" class="mode-picker">
         <button type="button" class="btn" onclick="startWithMode('desktop')">💻 电脑模式</button>
         <button type="button" class="btn secondary" onclick="startWithMode('tablet')">📱 平板模式</button>
@@ -228,7 +228,7 @@
     const player = {
       x: 1.5 * TILE, y: 1.5 * TILE, speed: 2.2,
       maxBombs: 1, power: 1, needles: 2,
-      canKick: true,
+      canKick: true, facing: 0,
       trapped: false, trapTimer: 0, invuln: 0, pushTarget: null
     };
     const keys = {};
@@ -285,7 +285,6 @@
       items.push({ c, r, type });
     }
 
-    // 测试者模式：速度+5、威力+5、水泡+5、自救针+99；右侧1格生成坦克，右侧2格生成梯形
     function activateTestBoost() {
       if (gameState !== 'playing') return;
       player.speed += 5; player.power += 5; player.maxBombs += 5; player.needles += 99;
@@ -324,9 +323,7 @@
       if (stage === 3) {
         for (let r = 5; r <= 7; r++) {
           for (let c = 6; c <= 8; c++) {
-            if (map[r][c] === 2 || map[r][c] === 4) {
-                      map[r][c] = 0;
-            }
+            if (map[r][c] === 2) map[r][c] = 0;
           }
         }
       }
@@ -357,7 +354,6 @@
           });
         });
       } else {
-        // Boss 默认脚下有不可见的尖刺钉（不绘制），且不是小怪
         enemies.push({
           type: 'boss', x: 7.5 * TILE, y: 6.5 * TILE,
           hp: 8, maxHp: 8, speed: 0.85,
@@ -388,7 +384,7 @@
         for (let dc = -1; dc <= 1; dc++) {
           const nc = sc + dc, nr = sr + dr;
           if (nr > 0 && nr < ROWS - 1 && nc > 0 && nc < COLS - 1 && map[nr][nc] !== 1 && map[nr][nc] !== 3) {
-map[nr][nc] = 0;
+            map[nr][nc] = 0;
           }
         }
       }
@@ -409,10 +405,8 @@ map[nr][nc] = 0;
       bombs = []; flames = []; items = []; slidingBlocks = []; popEffects = [];
       if (resetPlayer) {
         player.maxBombs = 1; player.power = 1; player.speed = 2.2; player.needles = 2;
-        player.canKick = true;
-      } else {
-        player.canKick = true;
       }
+      player.canKick = true;
       player.trapped = false; player.trapTimer = 0; player.invuln = 60; player.pushTarget = null;
       buildMap();
       spawnEnemies();
@@ -522,9 +516,7 @@ map[nr][nc] = 0;
 
     function handleEnemyTouchPlayer() {
       if (player.invuln > 0 || player.trapped) return;
-{
-        player.trapped = true; player.trapTimer = 180;
-      }
+      player.trapped = true; player.trapTimer = 180;
     }
 
     function update() {
@@ -606,182 +598,3 @@ map[nr][nc] = 0;
       }
 
       for (let i = bombs.length - 1; i >= 0; i--) {
-        const b = bombs[i]; b.timer--;
-        if (b.vx || b.vy) {
-          const nextX = b.px + b.vx, nextY = b.py + b.vy;
-          const nc = Math.floor(nextX / TILE), nr = Math.floor(nextY / TILE);
-          const hitEnemy = enemies.some(e => Math.hypot(e.x - nextX, e.y - nextY) < 22);
-          const hitBomb = bombs.some(ob => ob !== b && ob.c === nc && ob.r === nr);
-          if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || map[nr][nc] === 1 || map[nr][nc] === 2 || hitBomb) {
-            b.vx = 0; b.vy = 0; b.px = (b.c + 0.5) * TILE; b.py = (b.r + 0.5) * TILE;
-          } else if (map[nr][nc] === 3 || hasBossSpikeAt(nc, nr)) {
-            explodeAt(nc, nr, b.power); bombs.splice(i, 1); continue;
-          } else if (hitEnemy) { explodeBomb(b); continue; }
-          else { b.px = nextX; b.py = nextY; b.c = nc; b.r = nr; }
-        }
-        if (b.timer <= 0) explodeBomb(b);
-      }
-
-      for (let i = flames.length - 1; i >= 0; i--) {
-        const f = flames[i]; f.timer--;
-        if (player.invuln <= 0 && !player.trapped && f.c === pc && f.r === pr) {
-          player.trapped = true; player.trapTimer = 180;
-        }
-        enemies.forEach(e => {
-          if (e.invuln > 0) return;
-          if (Math.floor(e.x / TILE) === f.c && Math.floor(e.y / TILE) === f.r) { e.hp--; e.invuln = 35; }
-        });
-        if (f.timer <= 0) flames.splice(i, 1);
-      }
-
-      for (let i = enemies.length - 1; i >= 0; i--) {
-        const e = enemies[i];
-        if (e.hp <= 0) { enemies.splice(i, 1); continue; }
-        if (e.invuln > 0) e.invuln--;
-
-        if (e.type === 'dasher') {
-          if (e.dashTimer > 0) { e.dashTimer--; e.speed = 3.2; }
-          else { e.speed = e.baseSpeed; e.dashCooldown--; if (e.dashCooldown <= 0) { e.dashTimer = 50; e.dashCooldown = 140 + Math.floor(Math.random() * 120); } }
-        }
-        if (e.type === 'boss') {
-          e.fireTimer--;
-          if (e.fireTimer <= 0) {
-            e.fireTimer = 175;
-            DIRS.forEach(([dc, dr]) => }
-        }
-
-        const [dc, dr] = DIRS[e.dir];
-        const nx = e.x + dc * e.speed, ny = e.y + dr * e.speed;
-        const nc = Math.floor((nx + dc * 12) / TILE), nr = Math.floor((ny + dr * 12) / TILE);
-        if (isSolid(nc, nr, false) || Math.random() < 0.01) e.dir = Math.floor(Math.random() * 4);
-        else { e.x = nx; e.y = ny; }
-
-        if (Math.hypot(e.x - player.x, e.y - player.y) < (e.type === 'boss' ? 28 : 22)) handleEnemyTouchPlayer();
-      }
-
-      if (enemies.length === 0) {
-        if (stage < 3) { gameState = 'stageClear'; showOverlay(`🎉 第 ${stage} 关通关！`, '干得漂亮，准备好迎接下一关了吗？', `进入第 ${stage + 1} 关`); }
-        else { gameState = 'win'; showOverlay('🏆 恭喜通关 章鱼 01！', '你击败了章鱼 Boss！', '再玩一次'); }
-      }
-    }
-
-    function drawSpike(x, y) {
-      ctx.fillStyle = '#ddd6fe'; ctx.fillRect(x, y, TILE, TILE);
-      ctx.fillStyle = '#64748b';
-      [[10,12],[30,12],[20,24],[10,34],[30,34]].forEach(([px, py]) => {
-        ctx.beginPath();
-        ctx.moveTo(x + px, y + py - 8); ctx.lineTo(x + px - 5, y + py + 4); ctx.lineTo(x + px + 5, y + py + 4);
-        ctx.closePath(); ctx.fill();
-      });
-    }
-
-    function drawBox(x, y) {
-      ctx.fillStyle = '#c084fc'; ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
-      ctx.strokeStyle = '#6b21a8'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
-      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x + 6, y + 6, 10, 6);
-    }
-
-    function drawLadderItem(x, y) {
-      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x - 7, y + 10); ctx.lineTo(x - 4, y - 10);
-      ctx.moveTo(x + 7, y + 10); ctx.lineTo(x + 4, y - 10);
-      ctx.moveTo(x - 6, y + 4); ctx.lineTo(x + 6, y + 4);
-      ctx.moveTo(x - 5, y - 4); ctx.lineTo(x + 5, y - 4);
-      ctx.stroke();
-    }
-
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const x = c * TILE, y = r * TILE;
-          ctx.fillStyle = (r + c) % 2 === 0 ? '#ede9fe' : '#e0e7ff';
-          ctx.fillRect(x, y, TILE, TILE);
-          if (map[r][c] === 1) {
-            ctx.fillStyle = '#4c1d95'; ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
-            ctx.fillStyle = '#7e22ce'; ctx.fillRect(x + 4, y + 4, TILE - 8, 8);
-          } else if (map[r][c] === 2) drawBox(x, y);
-          else if (map[r][c] === 3) drawSpike(x, y);
-        }
-      }
-
-      items.forEach(it => {
-        const x = (it.c + 0.5) * TILE, y = (it.r + 0.5) * TILE;
-        ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fill();
-        ctx.strokeStyle = 'rgba(107,33,168,0.4)'; ctx.stroke();
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        if (it.type === 'bomb') {
-          const grad = ctx.createRadialGradient(x - 3, y - 3, 2, x, y, 11);
-          grad.addColorStop(0, '#90e0ef'); grad.addColorStop(0.55, '#0096c7'); grad.addColorStop(1, '#023e8a');
-          ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
-        } else if (it.type === 'ladder') {
-          drawLadderItem(x, y);
-        } else {
-          ctx.font = '18px sans-serif';
-          const icon = it.type === 'power' ? '⚡' : it.type === 'speed' ? '👟' : it.type === 'kick' ? '🛼' : '❤️';
-          ctx.fillText(icon, x, y + 1);
-        }
-      });
-
-      slidingBlocks.forEach(sb => drawBox(sb.x, sb.y));
-      flames.forEach(f => { ctx.fillStyle = 'rgba(168, 85, 247, 0.78)'; ctx.fillRect(f.c * TILE, f.r * TILE, TILE, TILE); });
-      bombs.forEach(b => {
-        const pulse = Math.sin(b.timer * 0.25) * 2;
-        ctx.beginPath(); ctx.arc(b.px, b.py, 14 + pulse, 0, Math.PI * 2);
-        ctx.fillStyle = '#00b4d8'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
-      });
-      enemies.forEach(e => {
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        if (e.type === 'boss') {
-          ctx.font = '34px sans-serif'; ctx.fillText('🐙', e.x, e.y);
-          ctx.fillStyle = '#333'; ctx.fillRect(e.x - 22, e.y - 26, 44, 6);
-          ctx.fillStyle = '#ef4444'; ctx.fillRect(e.x - 22, e.y - 26, 44 * (e.hp / e.maxHp), 6);
-        }
-      });
-      if (player.invuln % 10 < 5) {
-        ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('🧑', player.x, player.y);
-      }
-      if (player.trapped) {
-        ctx.beginPath(); ctx.arc(player.x, player.y, 18, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(0, 180, 216, 0.45)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
-      }
-      popEffects.forEach(pe => {
-        ctx.globalAlpha = Math.max(0, pe.timer / 45);
-        ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = '#f59e0b'; ctx.textAlign = 'center';
-        ctx.fillText(pe.text, pe.x, pe.y); ctx.globalAlpha = 1;
-      });
-    }
-
-    function loop() { update(); draw(); requestAnimationFrame(loop); }
-
-    window.addEventListener('keydown', e => {
-      keys[e.code] = true;
-      if (e.code === 'Space') { e.preventDefault(); placeBomb(); }
-      if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') useNeedle();
-      if (e.code === 'KeyR' && !e.repeat) { e.preventDefault(); activateTestBoost(); }
-    });
-    window.addEventListener('keyup', e => { keys[e.code] = false; });
-
-    const dirMap = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
-    document.querySelectorAll('.dpad button').forEach(btn => {
-      const code = dirMap[btn.dataset.dir];
-      const press = e => { e.preventDefault(); keys[code] = true; };
-      const release = e => { e.preventDefault(); keys[code] = false; };
-      btn.addEventListener('pointerdown', press);
-      btn.addEventListener('pointerup', release);
-      btn.addEventListener('pointercancel', release);
-      btn.addEventListener('pointerleave', release);
-    });
-    document.getElementById('btn-bomb').addEventListener('pointerdown', e => { e.preventDefault(); placeBomb(); });
-    document.getElementById('btn-needle').addEventListener('pointerdown', e => { e.preventDefault(); useNeedle(); });
-    document.getElementById('btn-cheat').addEventListener('pointerdown', e => { e.preventDefault(); activateTestBoost(); });
-
-    applyInputMode('desktop');
-    initStage(1, true);
-    loop();
-  </script>
-</body>
-</html>
