@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+    <meta name="robots" content="index,follow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>帝企鹅 1 - 泡泡糖怪物模式</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(180deg, #caf0f8 0%, #48cae4 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      padding-bottom: 160px;
+      color: #023e8a;
+    }
+    body.mode-desktop { padding-bottom: 24px; }
+    .hud {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 10px 16px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(2, 62, 138, 0.12);
+    }
+    .hud-left { display: flex; align-items: center; gap: 12px; }
+    .hud a, .mode-switch-btn {
+      color: #0077b6;
+      text-decoration: none;
+      font-size: 13px;
+      background: #fff;
+      border: 1px solid #90e0ef;
+      padding: 4px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .mode-switch-btn:hover, .hud a:hover { background: #e0f7fa; }
+    .game-wrap {
+      position: relative;
+      background: #023e8a;
+      padding: 6px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(2, 62, 138, 0.25);
+    }
+    canvas {
+      display: block;
+      border-radius: 8px;
+      background: #e0f7fa;
+      max-width: 100%;
+      height: auto;
+    }
+    .overlay {
+      position: absolute;
+      inset: 6px;
+      background: rgba(2, 62, 138, 0.88);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 28px; margin-bottom: 10px; }
+    .overlay p { font-size: 15px; margin-bottom: 18px; line-height: 1.6; }
+    .mode-picker {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .btn {
+      background: #ffb703;
+      color: #023e8a;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn:hover { background: #fb8500; color: #fff; }
+    .btn.secondary { background: #48cae4; color: #023e8a; }
+    .btn.secondary:hover { background: #00b4d8; color: #fff; }
+
+    .touch-controls { display: none; }
+    body.mode-tablet .touch-controls { display: block; }
+    .dpad {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: 56px 56px 56px;
+      grid-template-rows: 56px 56px;
+      gap: 8px;
+    }
+    .action-btns {
+      position: fixed;
+      right: 16px;
+      bottom: 24px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dpad button, .action-btns button {
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid #0077b6;
+      border-radius: 14px;
+      font-size: 20px;
+      font-weight: bold;
+      color: #023e8a;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 6px 16px rgba(2, 62, 138, 0.22);
+    }
+    .action-btns button { padding: 14px 20px; font-size: 16px; }
+    .action-btns button.cheat-btn {
+      background: rgba(255, 235, 238, 0.95);
+      border-color: #d62828;
+      color: #9b2226;
+      font-size: 20px;
+      padding: 10px 20px;
+    }
+    .tip {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #023e8a;
+      opacity: 0.88;
+      text-align: center;
+    }
+    .err-bar {
+      margin-top: 8px;
+      color: #9b2226;
+      font-size: 12px;
+      max-width: 600px;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body class="mode-desktop">
+  <div class="hud">
+    <div class="hud-left">
+      <a href="./bubble-select.html">← 返回选关</a>
+      <button type="button" class="mode-switch-btn" onclick="toggleInputMode()">模式：电脑</button>
+    </div>
+    <span id="stage-info">第 1 / 3 关</span>
+    <span id="stats-info">🔵 1 | ⚡ 1 | 👟 2.2 | ❤️ 2</span>
+  </div>
+
+  <div class="game-wrap">
+    <canvas id="game" width="600" height="520"></canvas>
+    <div id="overlay" class="overlay">
+      <h2 id="ov-title">🐧 帝企鹅 1</h2>
+      <p id="ov-desc">开始前请选择操作模式：<br>💻 电脑模式（键盘，无屏幕按键）<br>📱 平板模式（左下方向键，右下炸弹与道具）</p>
+      <div id="mode-picker" class="mode-picker">
+        <button type="button" class="btn" onclick="startWithMode('desktop')">💻 电脑模式</button>
+        <button type="button" class="btn secondary" onclick="startWithMode('tablet')">📱 平板模式</button>
+      </div>
+      <button type="button" id="ov-btn" class="btn" style="display: none;" onclick="handleOverlayAction()">开始游戏</button>
+    </div>
+  </div>
+
+  <div class="touch-controls" aria-label="平板触控按键">
+    <div class="dpad">
+      <div></div>
+      <button type="button" data-dir="up">↑</button>
+      <div></div>
+      <button type="button" data-dir="left">←</button>
+      <button type="button" data-dir="down">↓</button>
+      <button type="button" data-dir="right">→</button>
+    </div>
+    <div class="action-btns">
+      <button type="button" id="btn-cheat" class="cheat-btn" title="测试强化：三项+5，针+99，右侧生成梯形">💀</button>
+      <button type="button" id="btn-needle">❤️ 针</button>
+      <button type="button" id="btn-bomb">🔵 炸弹</button>
+    </div>
+  </div>
+  <div id="tip" class="tip">电脑模式：WASD/方向键移动 · 空格放炸弹 · E/Shift 用针 · R 键 💀 测试模式</div>
+  <div id="err-bar" class="err-bar"></div>
+
+  <script>
+    window.addEventListener('error', (e) => {
+      const bar = document.getElementById('err-bar');
+      if (bar) bar.textContent = `脚本错误：${e.message} (第 ${e.lineno} 行)`;
+    });
+
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('overlay');
+    const ovTitle = document.getElementById('ov-title');
+    const ovDesc = document.getElementById('ov-desc');
+    const modePicker = document.getElementById('mode-picker');
+    const ovBtn = document.getElementById('ov-btn');
+    const stageInfo = document.getElementById('stage-info');
+    const statsInfo = document.getElementById('stats-info');
+    const switchModeBtn = document.querySelector('.mode-switch-btn');
+    const tipEl = document.getElementById('tip');
+
+    const COLS = 15, ROWS = 13, TILE = 40;
+    let inputMode = 'desktop';
+    let map = [], bombs = [], flames = [], items = [], slidingBlocks = [], popEffects = [], enemies = [];
+    let stage = 1;
+    let gameState = 'modeSelect';
+
+    const player = {
+      x: 1.5 * TILE, y: 1.5 * TILE, speed: 2.2,
+      maxBombs: 1, power: 1, needles: 2,
+      trapped: false, trapTimer: 0, invuln: 0, pushTarget: null
+    };
+    const keys = {};
+
+    function applyInputMode(mode) {
+      inputMode = mode;
+      document.body.classList.toggle('mode-desktop', mode === 'desktop');
+      document.body.classList.toggle('mode-tablet', mode === 'tablet');
+      if (switchModeBtn) {
+        switchModeBtn.textContent = mode === 'desktop' ? '模式：电脑' : '模式：平板';
+      }
+      if (tipEl) {
+        tipEl.textContent = mode === 'desktop'
+          ? '电脑模式：WASD/方向键移动 · 空格放炸弹 · E/Shift 用针 · R 键 💀 测试模式'
+          : '平板模式：左下方向键 · 右下「炸弹」「针」「💀 测试模式」';
+      }
+      Object.keys(keys).forEach(k => { keys[k] = false; });
+    }
+
+    function toggleInputMode() {
+      applyInputMode(inputMode === 'desktop' ? 'tablet' : 'desktop');
+    }
+
+    function startWithMode(mode) {
+      applyInputMode(mode);
+      overlay.classList.add('hidden');
+      initStage(1, true);
+      gameState = 'playing';
+    }
+
+    function handleOverlayAction() {
+      overlay.classList.add('hidden');
+      if (gameState === 'stageClear') {
+        initStage(stage + 1, false);
+      } else {
+        initStage(1, true);
+      }
+      gameState = 'playing';
+    }
+
+    function showOverlay(title, desc, btnText) {
+      ovTitle.textContent = title;
+      ovDesc.innerHTML = desc;
+      modePicker.style.display = 'none';
+      ovBtn.textContent = btnText;
+      ovBtn.style.display = 'inline-block';
+      overlay.classList.remove('hidden');
+    }
+
+    function updateHUD() {
+      stageInfo.textContent = `第 ${stage} / 3 关`;
+      statsInfo.textContent = `🔵 ${player.maxBombs} | ⚡ ${player.power} | 👟 ${player.speed.toFixed(1)} | ❤️ ${player.needles}`;
+    }
+
+    function spawnItemAt(c, r, type) {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+      if (map[r][c] === 1) return;
+      map[r][c] = 0;
+      items = items.filter(it => !(it.c === c && it.r === r));
+      items.push({ c, r, type });
+    }
+
+    // 测试者模式：速度+5、威力+5、水泡+5、自救针+99；右侧1格生成坦克，右侧2格生成梯形
+    function activateTestBoost() {
+      if (gameState !== 'playing') return;
+      player.speed += 5;
+      player.power += 5;
+      player.maxBombs += 5;
+      player.needles += 99;
+      const pc = Math.floor(player.x / TILE);
+      const pr = Math.floor(player.y / TILE);
+      spawnItemAt(pc + 2, pr, 'ladder');
+      updateHUD();
+      popEffects.push({
+        x: player.x,
+        y: player.y - 22,
+        text: '💀 +5 针+99',
+        timer: 45
+      });
+    }
+
+    function buildMap() {
+      map = [];
+      for (let r = 0; r < ROWS; r++) {
+        const row = [];
+        for (let c = 0; c < COLS; c++) {
+          if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1 || (r % 2 === 0 && c % 2 === 0)) {
+            row.push(1);
+          } else if (r <= 2 && c <= 2) {
+            row.push(0);
+          } else {
+            row.push(Math.random() < (stage === 3 ? 0.25 : 0.45) ? 2 : 0);
+          }
+        }
+        map.push(row);
+      }
+      if (stage === 3) {
+        for (let r = 5; r <= 7; r++) {
+          for (let c = 6; c <= 8; c++) {
+            if (map[r][c] === 2) map[r][c] = 0;
+          }
+        }
+      }
+    }
+
+    function spawnEnemies() {
+      enemies = [];
+      if (stage === 1) {
+        [[13,1],[13,11],[1,11],[7,6]].forEach(([c,r]) => {
+          map[r][c] = 0;
+          enemies.push({ type: 'normal', x: (c+0.5)*TILE, y: (r+0.5)*TILE, hp: 1, maxHp: 1, speed: 1.1, dir: Math.floor(Math.random()*4), stunned: 0, invuln: 0, hasSpikeUnder: false });
+        });
+      } else if (stage === 2) {
+        [[13,1],[1,11],[7,1]].forEach(([c,r]) => {
+          map[r][c] = 0;
+          enemies.push({ type: 'normal', x: (c+0.5)*TILE, y: (r+0.5)*TILE, hp: 1, maxHp: 1, speed: 1.3, dir: Math.floor(Math.random()*4), stunned: 0, invuln: 0, hasSpikeUnder: false });
+        });
+        [[13,11],[7,6]].forEach(([c,r]) => {
+          map[r][c] = 0;
+          enemies.push({ type: 'elite', x: (c+0.5)*TILE, y: (r+0.5)*TILE, hp: 2, maxHp: 2, speed: 1.2, dir: Math.floor(Math.random()*4), stunned: 0, invuln: 0, hasSpikeUnder: false });
+        });
+      } else {
+        // Boss 默认脚下有不可见的尖刺钉（不绘制），且不是小怪
+        enemies.push({
+          type: 'boss', x: 7.5 * TILE, y: 6.5 * TILE,
+          hp: 6, maxHp: 6, speed: 0.9, dir: 0, stunned: 0, invuln: 0, skillTimer: 240,
+          hasSpikeUnder: true
+        });
+      }
+    }
+
+    function initStage(newStage, resetPlayer = false) {
+      stage = newStage;
+      bombs = []; flames = []; items = []; slidingBlocks = []; popEffects = [];
+      if (resetPlayer) {
+        player.maxBombs = 1; player.power = 1; player.speed = 2.2; player.needles = 2; 
+      }
+      player.x = 1.5 * TILE; player.y = 1.5 * TILE;
+      player.trapped = false; player.trapTimer = 0; player.invuln = 60; player.pushTarget = null;
+      buildMap();
+      spawnEnemies();
+      updateHUD();
+    }
+
+    function isBlockBusy(c, r) {
+      return slidingBlocks.some(b => (b.fromC === c && b.fromR === r) || (b.toC === c && b.toR === r));
+    }
+    function isSolid(c, r, ignoreBombs = false) {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return true;
+      if (map[r][c] === 1 || map[r][c] === 2 || isBlockBusy(c, r)) return true;
+      return !ignoreBombs && bombs.some(b => b.c === c && b.r === r);
+    }
+    function canPushBlockTo(c, r) {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS || map[r][c] !== 0 || isBlockBusy(c, r)) return false;
+      if (bombs.some(b => b.c === c && b.r === r)) return false;
+      return !enemies.some(e => Math.floor(e.x / TILE) === c && Math.floor(e.y / TILE) === r);
+    }
+
+    function tryPushIceBlock(dc, dr) {
+      const pc = Math.floor(player.x / TILE), pr = Math.floor(player.y / TILE);
+      const tc = pc + dc, tr = pr + dr;
+      if (tr < 0 || tr >= ROWS || tc < 0 || tc >= COLS || map[tr][tc] !== 2 || isBlockBusy(tc, tr)) {
+        player.pushTarget = null; return;
+      }
+      const nc = tc + dc, nr = tr + dr;
+      if (!canPushBlockTo(nc, nr)) { player.pushTarget = null; return; }
+      if (!player.pushTarget || player.pushTarget.c !== tc || player.pushTarget.r !== tr || player.pushTarget.dc !== dc || player.pushTarget.dr !== dr) {
+        player.pushTarget = { c: tc, r: tr, dc, dr, frames: 1 };
+      } else {
+        player.pushTarget.frames++;
+      }
+      if (player.pushTarget.frames >= 12) {
+        map[tr][tc] = 0;
+        slidingBlocks.push({ fromC: tc, fromR: tr, toC: nc, toR: nr, x: tc * TILE, y: tr * TILE, targetX: nc * TILE, targetY: nr * TILE, speed: 5.5 });
+        player.pushTarget = null;
+      }
+    }
+
+    function hasBossSpikeAt(c, r) {
+      return enemies.some(e => e.type === 'boss' && e.hasSpikeUnder && Math.floor(e.x / TILE) === c && Math.floor(e.y / TILE) === r);
+    }
+
+    function explodeAt(c, r, power) {
+      const addFlame = (fc, fr) => {
+        flames.push({ c: fc, r: fr, timer: 24 });
+        const other = bombs.find(ob => ob.c === fc && ob.r === fr);
+        if (other) explodeBomb(other);
+      };
+      addFlame(c, r);
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dc, dr]) => {
+        for (let i = 1; i <= power; i++) {
+          const nc = c + dc * i, nr = r + dr * i;
+          if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || map[nr][nc] === 1) break;
+          addFlame(nc, nr);
+          if (map[nr][nc] === 2) {
+            map[nr][nc] = 0;
+            if (Math.random() < 0.45) {
+              const pool = ['bomb', 'power', 'speed', 'needle'];
+              const type = pool[Math.floor(Math.random() * (Math.random() < 0.2 ? 4 : 3))];
+              items.push({ c: nc, r: nr, type });
+            }
+            break;
+          }
+        }
+      });
+    }
+
+    function explodeBomb(b) {
+      const idx = bombs.indexOf(b);
+      if (idx === -1) return;
+      bombs.splice(idx, 1);
+      explodeAt(b.c, b.r, b.power);
+    }
+
+    function placeBomb() {
+      if (gameState !== 'playing' || player.trapped) return;
+      const c = Math.floor(player.x / TILE), r = Math.floor(player.y / TILE);
+      if (bombs.some(b => b.c === c && b.r === r) || bombs.length >= player.maxBombs) return;
+      if (hasBossSpikeAt(c, r)) {
+        explodeAt(c, r, player.power);
+        return;
+      }
+      bombs.push({ c, r, timer: 130, power: player.power });
+    }
+
+    function useNeedle() {
+      if (gameState !== 'playing') return;
+      if (player.trapped && player.needles > 0) {
+        player.needles--; player.trapped = false; player.trapTimer = 0; player.invuln = 90;
+        updateHUD();
+      }
+    }
+
+    function update() {
+      if (gameState !== 'playing') return;
+      if (player.invuln > 0) player.invuln--;
+
+      for (let i = slidingBlocks.length - 1; i >= 0; i--) {
+        const sb = slidingBlocks[i];
+        const dx = sb.targetX - sb.x, dy = sb.targetY - sb.y, dist = Math.hypot(dx, dy);
+        if (dist <= sb.speed) {
+          sb.x = sb.targetX; sb.y = sb.targetY; map[sb.toR][sb.toC] = 2;
+          const itemIdx = items.findIndex(it => it.c === sb.toC && it.r === sb.toR);
+          if (itemIdx !== -1) {
+            items.splice(itemIdx, 1);
+            popEffects.push({ x: (sb.toC + 0.5) * TILE, y: (sb.toR + 0.5) * TILE, text: '×', timer: 28 });
+          }
+          slidingBlocks.splice(i, 1);
+        } else {
+          sb.x += (dx / dist) * sb.speed; sb.y += (dy / dist) * sb.speed;
+        }
+      }
+
+      for (let i = popEffects.length - 1; i >= 0; i--) {
+        popEffects[i].timer--; popEffects[i].y -= 0.5;
+        if (popEffects[i].timer <= 0) popEffects.splice(i, 1);
+      }
+
+      if (player.trapped) {
+        player.trapTimer--;
+        if (player.trapTimer <= 0) {
+          gameState = 'gameover';
+          showOverlay('💔 挑战失败', '你被困在水泡里太久了！', '重新开始');
+        }
+        return;
+      }
+
+      let dx = 0, dy = 0;
+      if (keys['ArrowUp'] || keys['KeyW']) dy -= 1;
+      if (keys['ArrowDown'] || keys['KeyS']) dy += 1;
+      if (keys['ArrowLeft'] || keys['KeyA']) dx -= 1;
+      if (keys['ArrowRight'] || keys['KeyD']) dx += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        const len = Math.hypot(dx, dy);
+        const vx = (dx / len) * player.speed, vy = (dy / len) * player.speed;
+        const curC = Math.floor(player.x / TILE), curR = Math.floor(player.y / TILE);
+        const checkAxis = (nx, ny, dc, dr) => {
+          const c = Math.floor(nx / TILE), r = Math.floor(ny / TILE);
+          if (c === curC && r === curR) return true;
+          if (r >= 0 && r < ROWS && c >= 0 && c < COLS && map[r][c] === 2) { tryPushIceBlock(dc, dr); return false; }
+          return !isSolid(c, r, false);
+        };
+        let moved = false;
+        if (vx !== 0 && checkAxis(player.x + vx + Math.sign(vx) * 10, player.y, Math.sign(vx), 0)) { player.x += vx; moved = true; }
+        if (vy !== 0 && checkAxis(player.x, player.y + vy + Math.sign(vy) * 10, 0, Math.sign(vy))) { player.y += vy; moved = true; }
+        if (moved) player.pushTarget = null;
+      } else {
+        player.pushTarget = null;
+      }
+
+      const pc = Math.floor(player.x / TILE), pr = Math.floor(player.y / TILE);
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        if (it.c === pc && it.r === pr) {
+          if (it.type === 'bomb' && player.maxBombs < 12) player.maxBombs++;
+          if (it.type === 'power' && player.power < 12) player.power++;
+          if (it.type === 'speed' && player.speed < 10.0) player.speed += 0.3;
+          if (it.type === 'needle') player.needles++;
+          if (it.type === 'ladder') { player.power += 1; popEffects.push({ x: player.x, y: player.y - 20, text: '🪜 梯形强化', timer: 36 }); }
+          items.splice(i, 1); updateHUD();
+        }
+      }
+
+      for (let i = bombs.length - 1; i >= 0; i--) { bombs[i].timer--; if (bombs[i].timer <= 0) explodeBomb(bombs[i]); }
+
+      for (let i = flames.length - 1; i >= 0; i--) {
+        const f = flames[i]; f.timer--;
+        if (player.invuln <= 0 && !player.trapped && f.c === pc && f.r === pr) {{ player.trapped = true; player.trapTimer = 180; }
+        }
+        enemies.forEach(e => {
+          if (e.invuln > 0) return;
+          if (Math.floor(e.x / TILE) === f.c && Math.floor(e.y / TILE) === f.r) {
+            e.hp--; e.invuln = 35;
+            if (e.type === 'elite' && e.hp === 1) e.stunned = 240;
+          }
+        });
+        if (f.timer <= 0) flames.splice(i, 1);
+      }
+
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (e.hp <= 0) { enemies.splice(i, 1); continue; }
+        if (e.invuln > 0) e.invuln--;
+        if (e.stunned > 0) { e.stunned--; if (e.stunned === 0 && e.type === 'elite' && e.hp === 1) e.hp = 2; continue; }
+        const [dc, dr] = dirs[e.dir];
+        const nx = e.x + dc * e.speed, ny = e.y + dr * e.speed;
+        const nc = Math.floor((nx + dc * 12) / TILE), nr = Math.floor((ny + dr * 12) / TILE);
+        if (isSolid(nc, nr, false) || Math.random() < 0.01) e.dir = Math.floor(Math.random() * 4);
+        else { e.x = nx; e.y = ny; }
+
+        if (e.type === 'boss') {
+          e.skillTimer--;
+          if (e.skillTimer <= 0) {
+            e.skillTimer = 260;
+            const bc = Math.floor(e.x / TILE), br = Math.floor(e.y / TILE);
+            flames.push({ c: bc, r: br, timer: 30 });
+            dirs.forEach(([sdc, sdr]) => {
+              for (let k = 1; k <= 3; k++) {
+                const fc = bc + sdc * k, fr = br + sdr * k;
+                if (fc >= 0 && fc < COLS && fr >= 0 && fr < ROWS && map[fr][fc] !== 1) flames.push({ c: fc, r: fr, timer: 30 });
+                else break;
+              }
+            });
+          }
+        }
+        if (player.invuln <= 0 && !player.trapped && Math.hypot(e.x - player.x, e.y - player.y) < (e.type === 'boss' ? 28 : 22)) {{ player.trapped = true; player.trapTimer = 180; }
+        }
+      }
+
+      if (enemies.length === 0) {
+        if (stage < 3) { gameState = 'stageClear'; showOverlay(`🎉 第 ${stage} 关通关！`, '干得漂亮，准备好迎接下一关了吗？', `进入第 ${stage + 1} 关`); }
+        else { gameState = 'win'; showOverlay('🏆 恭喜通关 帝企鹅 1！', '你成功击败了帝企鹅 Boss，守护了冰原！', '再玩一次'); }
+      }
+    }
+
+    function drawIceBlock(x, y) {
+      ctx.fillStyle = '#90e0ef'; ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+      ctx.strokeStyle = '#0096c7'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
+      ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(x + 6, y + 6, 10, 6);
+    }
+
+    function drawLadderItem(x, y) {
+      ctx.strokeStyle = '#b45309'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - 7, y + 10); ctx.lineTo(x - 4, y - 10);
+      ctx.moveTo(x + 7, y + 10); ctx.lineTo(x + 4, y - 10);
+      ctx.moveTo(x - 6, y + 4); ctx.lineTo(x + 6, y + 4);
+      ctx.moveTo(x - 5, y - 4); ctx.lineTo(x + 5, y - 4);
+      ctx.stroke();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const x = c * TILE, y = r * TILE;
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#e0f7fa' : '#cceff5';
+          ctx.fillRect(x, y, TILE, TILE);
+          if (map[r][c] === 1) {
+            ctx.fillStyle = '#0077b6'; ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
+            ctx.fillStyle = '#48cae4'; ctx.fillRect(x + 4, y + 4, TILE - 8, 8);
+          } else if (map[r][c] === 2) drawIceBlock(x, y);
+        }
+      }
+
+      items.forEach(it => {
+        const x = (it.c + 0.5) * TILE, y = (it.r + 0.5) * TILE;
+        ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(0,119,182,0.35)'; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (it.type === 'bomb') {
+          const grad = ctx.createRadialGradient(x - 3, y - 3, 2, x, y, 11);
+          grad.addColorStop(0, '#90e0ef'); grad.addColorStop(0.55, '#0096c7'); grad.addColorStop(1, '#023e8a');
+          ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+        } else if (it.type === 'ladder') {
+          drawLadderItem(x, y);
+        } else {
+          ctx.font = '18px sans-serif';
+          const icon = it.type === 'power' ? '⚡' : it.type === 'speed' ? '👟' : '❤️';
+          ctx.fillText(icon, x, y + 1);
+        }
+      });
+
+      slidingBlocks.forEach(sb => drawIceBlock(sb.x, sb.y));
+      flames.forEach(f => { ctx.fillStyle = 'rgba(0, 180, 216, 0.78)'; ctx.fillRect(f.c * TILE, f.r * TILE, TILE, TILE); });
+      bombs.forEach(b => {
+        const x = (b.c + 0.5) * TILE, y = (b.r + 0.5) * TILE, pulse = Math.sin(b.timer * 0.25) * 2;
+        ctx.beginPath(); ctx.arc(x, y, 14 + pulse, 0, Math.PI * 2);
+        ctx.fillStyle = '#00b4d8'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      });
+      enemies.forEach(e => {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (e.type === 'boss') {
+          ctx.font = '34px sans-serif'; ctx.fillText('🐧', e.x, e.y);
+          ctx.fillStyle = '#333'; ctx.fillRect(e.x - 20, e.y - 26, 40, 6);
+          ctx.fillStyle = '#ff4d6d'; ctx.fillRect(e.x - 20, e.y - 26, 40 * (e.hp / e.maxHp), 6);
+        } else {
+          ctx.font = e.stunned > 0 ? '20px sans-serif' : (e.type === 'elite' ? '24px sans-serif' : '22px sans-serif');
+          ctx.fillText(e.stunned > 0 ? '😵' : (e.type === 'elite' ? '🦅' : '🐧'), e.x, e.y);
+        }
+      });
+      if (player.invuln % 10 < 5) {
+        ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🧑', player.x, player.y);
+      }
+      if (player.trapped) {
+        ctx.beginPath(); ctx.arc(player.x, player.y, 18, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 180, 216, 0.45)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
+      }
+      popEffects.forEach(pe => {
+        ctx.globalAlpha = Math.max(0, pe.timer / 45);
+        ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = '#e63946'; ctx.textAlign = 'center';
+        ctx.fillText(pe.text, pe.x, pe.y); ctx.globalAlpha = 1;
+      });
+    }
+
+    function loop() { update(); draw(); requestAnimationFrame(loop); }
+
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'Space') { e.preventDefault(); placeBomb(); }
+      if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') useNeedle();
+      if (e.code === 'KeyR' && !e.repeat) { e.preventDefault(); activateTestBoost(); }
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    const dirMap = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+    document.querySelectorAll('.dpad button').forEach(btn => {
+      const code = dirMap[btn.dataset.dir];
+      const press = e => { e.preventDefault(); keys[code] = true; };
+      const release = e => { e.preventDefault(); keys[code] = false; };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+    });
+    document.getElementById('btn-bomb').addEventListener('pointerdown', e => { e.preventDefault(); placeBomb(); });
+    document.getElementById('btn-needle').addEventListener('pointerdown', e => { e.preventDefault(); useNeedle(); });
+    document.getElementById('btn-cheat').addEventListener('pointerdown', e => { e.preventDefault(); activateTestBoost(); });
+
+    applyInputMode('desktop');
+    initStage(1, true);
+    loop();
+  </script>
+</body>
+</html>
