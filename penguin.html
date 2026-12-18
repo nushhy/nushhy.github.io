@@ -417,9 +417,9 @@
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           if (c === pc && r === pr) continue;
-          const onRow = (r === pr) && (Math.abs(c - pc) === radius);
-          const onCol = (c === pc) && (Math.abs(r - pr) === radius);
-          if (onRow || onCol) {
+          // 正方形环（Chebyshev 距离 == radius）：第 1 圈覆盖 3x3 除中心外的 1,2,3,4,6,7,8,9 格
+          const onSquareRing = Math.max(Math.abs(c - pc), Math.abs(r - pr)) === radius;
+          if (onSquareRing) {
             map[r][c] = 0;
             bombs = bombs.filter(b => !(b.c === c && b.r === r));
             items = items.filter(it => !(it.c === c && it.r === r));
