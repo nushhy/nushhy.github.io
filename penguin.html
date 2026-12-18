@@ -11,27 +11,30 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       background: linear-gradient(180deg, #caf0f8 0%, #48cae4 100%);
       min-height: 100vh;
+      width: 100vw;
+      overflow-x: hidden;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 12px;
-      padding-bottom: 190px;
+      justify-content: flex-start;
+      padding: 8px 12px;
+      padding-bottom: 16px;
       color: #023e8a;
     }
     body.mode-desktop { padding-bottom: 24px; }
     .hud {
       width: 100%;
-      max-width: 600px;
+      max-width: 960px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
       background: rgba(255, 255, 255, 0.92);
-      padding: 10px 16px;
+      padding: 8px 14px;
       border-radius: 12px;
-      margin-bottom: 10px;
-      font-size: 14px;
+      margin-bottom: 8px;
+      font-size: 13px;
       font-weight: bold;
       box-shadow: 0 4px 12px rgba(2, 62, 138, 0.12);
     }
@@ -54,13 +57,27 @@
       padding: 6px;
       border-radius: 12px;
       box-shadow: 0 8px 24px rgba(2, 62, 138, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+    }
+    body.mode-desktop .game-wrap {
+      width: min(96vw, calc((100vh - 76px) * 600 / 520));
+      height: min(calc(100vh - 76px), calc(96vw * 520 / 600));
+    }
+    body.mode-tablet .game-wrap {
+      width: min(calc(100vw - 320px), calc((100vh - 72px) * 600 / 520));
+      height: min(calc(100vh - 72px), calc(calc(100vw - 320px) * 520 / 600));
+      min-width: 320px;
     }
     canvas {
       display: block;
       border-radius: 8px;
       background: #e0f7fa;
-      max-width: 100%;
-      height: auto;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
     .overlay {
       position: absolute;
@@ -163,6 +180,38 @@
       opacity: 0.6;
       cursor: not-allowed;
     }
+        .skill-cluster {
+      display: flex;
+      flex-direction: row;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+    }
+    .skill-cluster button {
+      padding: 10px 12px !important;
+      font-size: 13px !important;
+      border-radius: 12px !important;
+      min-width: 78px;
+    }
+    .action-btns button.cross-btn {
+      background: #fef3c7;
+      border-color: #d97706;
+      color: #78350f;
+    }
+    .action-btns button.spark-btn {
+      background: #ffedd5;
+      border-color: #ea580c;
+      color: #7c2d12;
+    }
+    .action-btns button.blueflame-btn {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1e3a8a;
+    }
     .action-btns {
       position: fixed;
       right: 16px;
@@ -205,9 +254,27 @@
     .tip {
       margin-top: 10px;
       font-size: 12px;
-      color: #023e8a;
-      opacity: 0.88;
-      text-align: center;
+      line-height: 1.55;
+      color: #f8fafc;
+      opacity: 0.94;
+      text-align: left;
+    }
+    body.mode-desktop .tip {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      margin-top: 0;
+      z-index: 25;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 10px;
+      padding: 10px 14px;
+      max-width: 260px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    body.mode-tablet .tip {
+      display: none;
     }
     .err-bar {
       margin-top: 8px;
@@ -249,14 +316,16 @@
     </div>
     <div class="action-btns">
       <button type="button" id="btn-cheat" class="cheat-btn" title="测试模式：属性设为固定值并重置全部技能冷却">💀</button>
-      <button type="button" id="btn-cross" class="cross-btn" title="十字火焰（冷却 30 秒，持续 1 秒）">🔥 十字火焰</button>
-      <button type="button" id="btn-blueflame" class="blueflame-btn" title="5x5 蓝焰铺地：除自身外 5x5 改地板并附带蓝焰（冷却 20 秒）">🔵 蓝焰</button>
-      <button type="button" id="btn-spark" class="spark-btn" title="前方5格中心 4x4 火花清场（冷却 20 秒）">✨ 火花阵</button>
+      <div class="skill-cluster" aria-label="技能栏">
+        <button type="button" id="btn-cross" class="cross-btn" title="十字火焰（冷却 30 秒，持续 1 秒）">🔥 十字火焰</button>
+        <button type="button" id="btn-spark" class="spark-btn" title="前方5格中心 4x4 火花清场（冷却 20 秒）">✨ 火花阵</button>
+        <button type="button" id="btn-blueflame" class="blueflame-btn" title="5x5 蓝焰铺地：除自身外 5x5 改地板并附带蓝焰（冷却 20 秒）">🔵 蓝焰</button>
+      </div>
       <button type="button" id="btn-needle">❤️ 针</button>
       <button type="button" id="btn-bomb">🔵 炸弹</button>
     </div>
   </div>
-  <div id="tip" class="tip">电脑模式：WASD/方向键移动 · 空格放炸弹 · Q 十字贯穿(30s) · E 4x4火花阵(20s) · F 5x5蓝焰(20s) · Shift 用针 · R 键 💀 测试模式</div>
+  <div id="tip" class="tip">WASD/方向键移动 · 空格放炸弹<br>1 十字贯穿(30s)<br>2 4x4火花阵(20s)<br>3 5x5蓝焰(20s)<br>Shift 用针 · R 键 💀 测试模式</div>
   <div id="err-bar" class="err-bar"></div>
 
   <script>
@@ -311,53 +380,7 @@
       }
       if (tipEl) {
         tipEl.textContent = mode === 'desktop'
-          ? '电脑模式：WASD/方向键移动 · 空格放炸弹 · Q 十字贯穿(30s) · E 4x4火花阵(20s) · F 5x5蓝焰(20s) · Shift 用针 · R 键 💀 测试模式'
-          : '平板模式：左下枫之谷M摇杆 · 右下「炸弹」「针」「🔥 十字火焰」「💀 测试模式」';
-      }
-      Object.keys(keys).forEach(k => { keys[k] = false; });
-      resetJoystick();
-    }
-
-    function toggleInputMode() {
-      applyInputMode(inputMode === 'desktop' ? 'tablet' : 'desktop');
-    }
-
-    function startWithMode(mode) {
-      applyInputMode(mode);
-      overlay.classList.add('hidden');
-      initStage(1, true);
-      gameState = 'playing';
-    }
-
-    function handleOverlayAction() {
-      overlay.classList.add('hidden');
-      if (gameState === 'stageClear') {
-        initStage(stage + 1, false);
-      } else {
-        initStage(1, true);
-      }
-      gameState = 'playing';
-    }
-
-    function showOverlay(title, desc, btnText) {
-      ovTitle.textContent = title;
-      ovDesc.innerHTML = desc;
-      modePicker.style.display = 'none';
-      ovBtn.textContent = btnText;
-      ovBtn.style.display = 'inline-block';
-      overlay.classList.remove('hidden');
-    }
-
-    function getCrossRemainingSec() {
-      const remMs = Math.max(0, CROSS_COOLDOWN_MS - (performance.now() - lastCrossTime));
-      return Math.ceil(remMs / 1000);
-    }
-
-    function updateHUD() {
-      const remSec = getCrossRemainingSec();
-      const sparkRemSec = getSparkRemainingSec();
-      const blueRemSec = getBlueflameRemainingSec();
-      const crossText = remSec > 0 ? `剩${remSec}s` : '就绪';
+          ? 'WASD/方向键移动 · 空格放炸弹<br>1 十字贯穿(30s)<br>2 4x4火花阵(20s)<br>3 5x5蓝焰(20s)<br>Shift 用针 · R 键 💀 测试模式`剩${remSec}s` : '就绪';
       const sparkText = sparkRemSec > 0 ? `剩${sparkRemSec}s` : '就绪';
       const blueText = blueRemSec > 0 ? `剩${blueRemSec}s` : '就绪';
       stageInfo.textContent = `第 ${stage} / 3 关`;
@@ -997,9 +1020,9 @@
     window.addEventListener('keydown', e => {
       keys[e.code] = true;
       if (e.code === 'Space') { e.preventDefault(); placeBomb(); }
-      if (e.code === 'KeyQ' && !e.repeat) { e.preventDefault(); triggerCrossBlast(); }
-      if (e.code === 'KeyE' && !e.repeat) { e.preventDefault(); triggerSparkSquare(); }
-      if (e.code === 'KeyF' && !e.repeat) { e.preventDefault(); triggerBlueflame5x5(); }
+      if (e.code === 'Digit1' && !e.repeat) { e.preventDefault(); triggerCrossBlast(); }
+      if (e.code === 'Digit2' && !e.repeat) { e.preventDefault(); triggerSparkSquare(); }
+      if (e.code === 'Digit3' && !e.repeat) { e.preventDefault(); triggerBlueflame5x5(); }
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') useNeedle();
       if (e.code === 'KeyR' && !e.repeat) { e.preventDefault(); activateTestBoost(); }
     });
@@ -1060,6 +1083,7 @@
     document.getElementById('btn-needle').addEventListener('pointerdown', e => { e.preventDefault(); useNeedle(); });
     if (crossBtn) crossBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerCrossBlast(); });
     if (sparkBtn) sparkBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerSparkSquare(); });
+    if (blueflameBtn) blueflameBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerBlueflame5x5(); });
     document.getElementById('btn-cheat').addEventListener('pointerdown', e => { e.preventDefault(); activateTestBoost(); });
 
     applyInputMode('desktop');
