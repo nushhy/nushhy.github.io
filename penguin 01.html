@@ -14,7 +14,7 @@
       flex-direction: column;
       align-items: center;
       padding: 12px;
-      padding-bottom: 150px;
+      padding-bottom: 160px;
       color: #023e8a;
     }
     body.mode-desktop { padding-bottom: 24px; }
@@ -118,7 +118,7 @@
       z-index: 30;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
     .dpad button, .action-btns button {
       background: rgba(255, 255, 255, 0.9);
@@ -131,7 +131,14 @@
       touch-action: manipulation;
       box-shadow: 0 6px 16px rgba(2, 62, 138, 0.22);
     }
-    .action-btns button { padding: 16px 20px; font-size: 16px; }
+    .action-btns button { padding: 14px 20px; font-size: 16px; }
+    .action-btns button.cheat-btn {
+      background: rgba(255, 235, 238, 0.95);
+      border-color: #d62828;
+      color: #9b2226;
+      font-size: 20px;
+      padding: 10px 20px;
+    }
     .tip {
       margin-top: 10px;
       font-size: 12px;
@@ -181,11 +188,12 @@
       <button type="button" data-dir="right">→</button>
     </div>
     <div class="action-btns">
+      <button type="button" id="btn-cheat" class="cheat-btn" title="测试强化：全属性+10">💀</button>
       <button type="button" id="btn-needle">❤️ 针</button>
       <button type="button" id="btn-bomb">🔵 炸弹</button>
     </div>
   </div>
-  <div id="tip" class="tip">电脑模式：WASD/方向键移动 · 空格放炸弹 · E/Shift 用针自救 · 推冰块可压毁道具</div>
+  <div id="tip" class="tip">电脑模式：WASD/方向键移动 · 空格放炸弹 · E/Shift 用针 · R 键 💀 全属性+10</div>
   <div id="err-bar" class="err-bar"></div>
 
   <script>
@@ -228,8 +236,8 @@
       }
       if (tipEl) {
         tipEl.textContent = mode === 'desktop'
-          ? '电脑模式：WASD/方向键移动 · 空格放炸弹 · E/Shift 用针自救 · 推冰块可压毁道具'
-          : '平板模式：左下方向键移动 · 右下「炸弹」放泡 ·「针」自救 · 推冰块可压毁道具';
+          ? '电脑模式：WASD/方向键移动 · 空格放炸弹 · E/Shift 用针 · R 键 💀 全属性+10'
+          : '平板模式：左下方向键 · 右下「炸弹」「针」「💀 测试+10」';
       }
       Object.keys(keys).forEach(k => { keys[k] = false; });
     }
@@ -267,6 +275,22 @@
     function updateHUD() {
       stageInfo.textContent = `第 ${stage} / 3 关`;
       statsInfo.textContent = `🔵 ${player.maxBombs} | ⚡ ${player.power} | 👟 ${player.speed.toFixed(1)} | ❤️ ${player.needles}`;
+    }
+
+    // 测试用骷髅头功能：速度/威力/水泡/自救针各 +10
+    function activateTestBoost() {
+      if (gameState !== 'playing') return;
+      player.speed += 10;
+      player.power += 10;
+      player.maxBombs += 10;
+      player.needles += 10;
+      updateHUD();
+      popEffects.push({
+        x: player.x,
+        y: player.y - 20,
+        text: '💀 +10',
+        timer: 45
+      });
     }
 
     function buildMap() {
@@ -590,7 +614,7 @@
         ctx.fillStyle = 'rgba(0, 180, 216, 0.45)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
       }
       popEffects.forEach(pe => {
-        ctx.globalAlpha = Math.max(0, pe.timer / 28);
+        ctx.globalAlpha = Math.max(0, pe.timer / 45);
         ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = '#e63946'; ctx.textAlign = 'center';
         ctx.fillText(pe.text, pe.x, pe.y); ctx.globalAlpha = 1;
       });
@@ -602,6 +626,7 @@
       keys[e.code] = true;
       if (e.code === 'Space') { e.preventDefault(); placeBomb(); }
       if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') useNeedle();
+      if (e.code === 'KeyR' && !e.repeat) { e.preventDefault(); activateTestBoost(); }
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
 
@@ -617,6 +642,7 @@
     });
     document.getElementById('btn-bomb').addEventListener('pointerdown', e => { e.preventDefault(); placeBomb(); });
     document.getElementById('btn-needle').addEventListener('pointerdown', e => { e.preventDefault(); useNeedle(); });
+    document.getElementById('btn-cheat').addEventListener('pointerdown', e => { e.preventDefault(); activateTestBoost(); });
 
     applyInputMode('desktop');
     initStage(1, true);
