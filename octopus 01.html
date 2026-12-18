@@ -172,7 +172,7 @@
     <canvas id="game" width="600" height="520"></canvas>
     <div id="overlay" class="overlay">
       <h2 id="ov-title">🐙 章鱼 01 · 军营区</h2>
-      <p id="ov-desc">开始前请选择操作模式：<br>💻 电脑模式（键盘） · 📱 平板模式（触控）<br>自带踢鞋可踢泡；地刺不会困住人物，踢泡滚过地刺会引爆</p>
+      <p id="ov-desc">开始前请选择操作模式：<br>💻 电脑模式（键盘） · 📱 平板模式（触控）<br>自带踢鞋可踢泡；地刺仅引爆水泡、绝不伤人</p>
       <div id="mode-picker" class="mode-picker">
         <button type="button" class="btn" onclick="startWithMode('desktop')">💻 电脑模式</button>
         <button type="button" class="btn secondary" onclick="startWithMode('tablet')">📱 平板模式</button>
@@ -219,9 +219,9 @@
 
     const COLS = 15, ROWS = 13, TILE = 40;
     const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
-    // 0: 军营地面, 1: 铁丝网/军绿外墙与掩体, 2: 可推补给箱, 3: 固定地刺（纯触发泡泡/视觉，绝不困住人物）
+    // 0: 军营地面, 1: 铁丝网/军绿外墙与掩体, 2: 可推补给箱, 3: 固定地刺（只引爆水泡，不困住人物）
     let map = [];
-    let bombs = [], flames = [], items = [], slidingBoxes = [], popEffects = [], enemies = [];
+    let bombs = [], splashes = [], items = [], slidingBoxes = [], popEffects = [], enemies = [];
     let stage = 1;
     let gameState = 'modeSelect';
     let inputMode = 'desktop';
@@ -355,11 +355,11 @@
           });
         });
       } else {
-        // 第 3 关最终 Boss：脚下恒定随动地刺（仅触发泡泡/视觉，不困住玩家）
+        // 第 3 关最终 Boss：脚下恒定随动地刺，无火焰技能
         enemies.push({
           type: 'boss', x: 7.5 * TILE, y: 6.5 * TILE,
           hp: 6, maxHp: 6, speed: 0.92, dir: 0,
-          stunned: 0, invuln: 0, skillTimer: 220, hasMovingSpike: true
+          stunned: 0, invuln: 0, hasMovingSpike: true
         });
       }
     }
@@ -377,7 +377,7 @@
 
     function initStage(newStage, resetPlayer = false) {
       stage = newStage;
-      bombs = []; flames = []; items = []; slidingBlocks = []; popEffects = [];
+      bombs = []; splashes = []; items = []; slidingBlocks = []; popEffects = [];
       if (resetPlayer) {
         player.maxBombs = 1; player.power = 1; player.speed = 2.2; player.needles = 2;
       }
@@ -455,17 +455,17 @@
     }
 
     function explodeAt(c, r, power) {
-      const addFlame = (fc, fr) => {
-        flames.push({ c: fc, r: fr, timer: 24 });
+      const addSplash = (fc, fr) => {
+        splashes.push({ c: fc, r: fr, timer: 24 });
         const other = bombs.find(ob => ob.c === fc && ob.r === fr);
         if (other) explodeBomb(other);
       };
-      addFlame(c, r);
+      addSplash(c, r);
       DIRS.forEach(([dc, dr]) => {
         for (let i = 1; i <= power; i++) {
           const nc = c + dc * i, nr = r + dr * i;
           if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || map[nr][nc] === 1) break;
-          addFlame(nc, nr);
+          addSplash(nc, nr);
           if (map[nr][nc] === 2) {
             map[nr][nc] = 0;
             if (Math.random() < 0.48) {
@@ -575,7 +575,6 @@
       }
 
       const pc = Math.floor(player.x / TILE), pr = Math.floor(player.y / TILE);
-      const playerOnSpike = isSpikeTile(pc, pr);
 
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];
@@ -614,19 +613,17 @@
         if (b.timer <= 0) explodeBomb(b);
       }
 
-      for (let i = flames.length - 1; i >= 0; i--) {
-        const f = flames[i];
-        f.timer--;
-        // 地刺格上的火焰不困住玩家，仅常规地面/非地刺火焰触发困人
-        if (f.c === pc && f.r === pr && !playerOnSpike && !isSpikeTile(f.c, f.r)) trapPlayer();
+      for (let i = splashes.length - 1; i >= 0; i--) {
+        const s = splashes[i];
+        s.timer--;
         enemies.forEach(e => {
           if (e.invuln > 0) return;
-          if (Math.floor(e.x / TILE) === f.c && Math.floor(e.y / TILE) === f.r) {
+          if (Math.floor(e.x / TILE) === s.c && Math.floor(e.y / TILE) === s.r) {
             e.hp--; e.invuln = 35;
             if (e.type === 'elite' && e.hp === 1) e.stunned = 240;
           }
         });
-        if (f.timer <= 0) flames.splice(i, 1);
+        if (s.timer <= 0) splashes.splice(i, 1);
       }
 
       for (let i = enemies.length - 1; i >= 0; i--) {
@@ -643,22 +640,6 @@
         const nc = Math.floor((nx + dc * 12) / TILE), nr = Math.floor((ny + dr * 12) / TILE);
         if (isSolid(nc, nr, false) || Math.random() < 0.01) e.dir = Math.floor(Math.random() * 4);
         else { e.x = nx; e.y = ny; }
-
-        if (e.type === 'boss') {
-          e.skillTimer--;
-          if (e.skillTimer <= 0) {
-            e.skillTimer = 240;
-            const bc = Math.floor(e.x / TILE), br = Math.floor(e.y / TILE);
-            flames.push({ c: bc, r: br, timer: 28 });
-            DIRS.forEach(([sdc, sdr]) => {
-              for (let k = 1; k <= 3; k++) {
-                const fc = bc + sdc * k, fr = br + sdr * k;
-                if (fc >= 0 && fc < COLS && fr >= 0 && fr < ROWS && map[fr][fc] !== 1) flames.push({ c: fc, r: fr, timer: 28 });
-                else break;
-              }
-            });
-          }
-        }
 
         const touchDist = e.type === 'boss' ? 28 : 22;
         if (Math.hypot(e.x - player.x, e.y - player.y) < touchDist) trapPlayer();
@@ -763,9 +744,9 @@
       });
 
       slidingBlocks.forEach(sb => drawSupplyCrate(sb.x, sb.y));
-      flames.forEach(f => {
-        ctx.fillStyle = 'rgba(217, 119, 6, 0.78)';
-        ctx.fillRect(f.c * TILE, f.r * TILE, TILE, TILE);
+      splashes.forEach(s => {
+        ctx.fillStyle = 'rgba(0, 180, 216, 0.65)';
+        ctx.fillRect(s.c * TILE, s.r * TILE, TILE, TILE);
       });
       bombs.forEach(b => {
         const pulse = Math.sin(b.timer * 0.25) * 2;
