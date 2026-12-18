@@ -172,7 +172,7 @@
     <canvas id="game" width="600" height="520"></canvas>
     <div id="overlay" class="overlay">
       <h2 id="ov-title">🐙 章鱼 01 · 军营区</h2>
-      <p id="ov-desc">开始前请选择操作模式：<br>💻 电脑模式（键盘） · 📱 平板模式（触控）<br>自带踢鞋可踢泡；走过地刺安全，踢泡滚过地刺会引爆</p>
+      <p id="ov-desc">开始前请选择操作模式：<br>💻 电脑模式（键盘） · 📱 平板模式（触控）<br>自带踢鞋可踢泡；地刺不会困住人物，踢泡滚过地刺会引爆</p>
       <div id="mode-picker" class="mode-picker">
         <button type="button" class="btn" onclick="startWithMode('desktop')">💻 电脑模式</button>
         <button type="button" class="btn secondary" onclick="startWithMode('tablet')">📱 平板模式</button>
@@ -219,7 +219,7 @@
 
     const COLS = 15, ROWS = 13, TILE = 40;
     const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
-    // 0: 军营地面, 1: 铁丝网/军绿外墙与掩体, 2: 可推补给箱, 3: 固定地刺（玩家走过安全）
+    // 0: 军营地面, 1: 铁丝网/军绿外墙与掩体, 2: 可推补给箱, 3: 固定地刺（纯触发泡泡/视觉，绝不困住人物）
     let map = [];
     let bombs = [], flames = [], items = [], slidingBoxes = [], popEffects = [], enemies = [];
     let stage = 1;
@@ -355,7 +355,7 @@
           });
         });
       } else {
-        // 第 3 关最终 Boss：脚下恒定随动地刺（渲染与碰撞均跟随 Boss 坐标，不写回 map）
+        // 第 3 关最终 Boss：脚下恒定随动地刺（仅触发泡泡/视觉，不困住玩家）
         enemies.push({
           type: 'boss', x: 7.5 * TILE, y: 6.5 * TILE,
           hp: 6, maxHp: 6, speed: 0.92, dir: 0,
@@ -450,6 +450,10 @@
       return enemies.some(e => e.type === 'boss' && e.hasMovingSpike && Math.floor(e.x / TILE) === c && Math.floor(e.y / TILE) === r);
     }
 
+    function isSpikeTile(c, r) {
+      return (map[r] && map[r][c] === 3) || hasBossSpikeAt(c, r);
+    }
+
     function explodeAt(c, r, power) {
       const addFlame = (fc, fr) => {
         flames.push({ c: fc, r: fr, timer: 24 });
@@ -485,7 +489,7 @@
       if (gameState !== 'playing' || player.trapped) return;
       const c = Math.floor(player.x / TILE), r = Math.floor(player.y / TILE);
       if (bombs.some(b => b.c === c && b.r === r) || bombs.length >= player.maxBombs) return;
-      if (map[r][c] === 3 || hasBossSpikeAt(c, r)) {
+      if (isSpikeTile(c, r)) {
         explodeAt(c, r, player.power);
         return;
       }
@@ -571,7 +575,7 @@
       }
 
       const pc = Math.floor(player.x / TILE), pr = Math.floor(player.y / TILE);
-      // 固定地刺（map === 3）不对玩家造成伤害，仅作为地形与踢泡触发点
+      const playerOnSpike = isSpikeTile(pc, pr);
 
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];
@@ -596,7 +600,7 @@
           const hitBomb = bombs.some(ob => ob !== b && ob.c === nc && ob.r === nr);
           if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || map[nr][nc] === 1 || map[nr][nc] === 2 || hitBomb) {
             b.vx = 0; b.vy = 0; b.px = (b.c + 0.5) * TILE; b.py = (b.r + 0.5) * TILE;
-          } else if (map[nr][nc] === 3 || hasBossSpikeAt(nc, nr)) {
+          } else if (isSpikeTile(nc, nr)) {
             explodeAt(nc, nr, b.power);
             bombs.splice(i, 1);
             continue;
@@ -613,7 +617,8 @@
       for (let i = flames.length - 1; i >= 0; i--) {
         const f = flames[i];
         f.timer--;
-        if (f.c === pc && f.r === pr) trapPlayer();
+        // 地刺格上的火焰不困住玩家，仅常规地面/非地刺火焰触发困人
+        if (f.c === pc && f.r === pr && !playerOnSpike && !isSpikeTile(f.c, f.r)) trapPlayer();
         enemies.forEach(e => {
           if (e.invuln > 0) return;
           if (Math.floor(e.x / TILE) === f.c && Math.floor(e.y / TILE) === f.r) {
