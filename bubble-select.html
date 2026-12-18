@@ -2,143 +2,106 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
+  <meta name="robots" content="index,follow" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>选择关卡 - 泡泡糖怪物模式</title>
+  <title>泡泡堂选关 - 模式选择</title>
   <style>
-    :root {
-      --forest-deep: #132a1c;
-      --forest-mid: #1f422d;
-      --forest-card: rgba(24, 52, 35, 0.92);
-      --leaf-accent: #4ade80;
-      --bubble-accent: #22d3ee;
-      --octo-accent: #c084fc;
-      --text-main: #ecfdf5;
-      --text-muted: #a7f3d0;
-      --border-soft: rgba(167, 243, 208, 0.22);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      min-height: 100vh;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-      color: var(--text-main);
-      background:
-        radial-gradient(circle at 20% 15%, rgba(34, 211, 238, 0.14), transparent 45%),
-        radial-gradient(circle at 80% 80%, rgba(22, 101, 52, 0.35), transparent 50%),
-        linear-gradient(160deg, var(--forest-deep) 0%, #0b1911 100%);
+      background: linear-gradient(160deg, #0f172a 0%, #1e3a5f 55%, #0ea5e9 100%);
+      min-height: 100vh;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 24px;
+      color: #f8fafc;
     }
-
-    .container {
+    .card {
       width: 100%;
-      max-width: 480px;
-      background: var(--forest-card);
-      border: 1px solid var(--border-soft);
+      max-width: 560px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(186, 230, 253, 0.35);
       border-radius: 20px;
-      padding: 32px 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      padding: 32px 28px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
       text-align: center;
+      backdrop-filter: blur(8px);
     }
-
-    .tag {
-      display: inline-block;
-      font-size: 12px;
-      color: var(--bubble-accent);
-      background: rgba(34, 211, 238, 0.12);
-      border: 1px solid rgba(34, 211, 238, 0.35);
-      padding: 4px 12px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-
     h1 {
-      font-size: 25px;
-      margin-bottom: 8px;
+      font-size: 28px;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
     }
-
-    .sub {
+    .subtitle {
       font-size: 14px;
-      color: var(--text-muted);
-      margin-bottom: 24px;
+      color: #cbd5e1;
+      margin-bottom: 28px;
+      line-height: 1.6;
     }
-
-    .stage-card {
-      display: block;
-      text-decoration: none;
-      background: linear-gradient(135deg, #163b34 0%, #134e5e 100%);
-      border: 1px solid rgba(34, 211, 238, 0.45);
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 24px 16px;
       border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 16px;
-      color: var(--text-main);
-      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .stage-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--bubble-accent);
-      box-shadow: 0 10px 24px rgba(34, 211, 238, 0.18);
-    }
-
-    .stage-card.octo {
-      background: linear-gradient(135deg, #2d1b4e 0%, #4c1d95 100%);
-      border-color: rgba(192, 132, 252, 0.5);
-    }
-
-    .stage-card.octo:hover {
-      border-color: var(--octo-accent);
-      box-shadow: 0 10px 24px rgba(192, 132, 252, 0.22);
-    }
-
-    .stage-title {
+      text-decoration: none;
       font-size: 20px;
       font-weight: 700;
-      margin-bottom: 6px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     }
-
-    .stage-desc {
-      font-size: 13px;
-      color: var(--text-muted);
+    .mode-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3);
     }
-
-    .back-btn {
-      display: inline-block;
-      margin-top: 8px;
-      font-size: 14px;
-      color: var(--leaf-accent);
-      text-decoration: none;
+    .btn-octopus {
+      background: linear-gradient(135deg, #3f5235 0%, #5c764e 100%);
+      color: #f4f7ee;
+      border: 2px solid #9ab08a;
     }
-
-    .back-btn:hover {
-      text-decoration: underline;
+    .btn-penguin {
+      background: linear-gradient(135deg, #0077b6 0%, #48cae4 100%);
+      color: #ffffff;
+      border: 2px solid #caf0f8;
+    }
+    .desc {
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.92;
+    }
+    .footer-note {
+      margin-top: 22px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    @media (max-width: 480px) {
+      .btn-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <main class="container">
-    <div class="tag">🫧 泡泡糖怪物模式</div>
-    <h1>选择关卡</h1>
-    <p class="sub">请选择你要挑战的地图</p>
-
-    <a class="stage-card" href="./penguin%2001.html">
-      <div class="stage-title">🐧 帝企鹅 01</div>
-      <div class="stage-desc">共 3 关 · 含冰原小企鹅、变身精英与终极帝企鹅 Boss</div>
-    </a>
-
-    <a class="stage-card octo" href="./octopus%2001.html">
-      <div class="stage-title">🐙 章鱼 01</div>
-      <div class="stage-desc">共 3 关 · 含地刺、坦克车发射泡泡、冲刺小兵与大章鱼 Boss</div>
-    </a>
-
-    <a class="back-btn" href="./index.html">← 返回首页</a>
-  </main>
+  <div class="card">
+    <h1>🫧 泡泡堂选关</h1>
+    <p class="subtitle">选择你要进入的地图模式</p>
+    <div class="btn-grid">
+      <a class="mode-btn btn-octopus" href="./octopus.html">
+        <span>🐙 章鱼</span>
+        <span class="desc">军营泡泡模式</span>
+      </a>
+      <a class="mode-btn btn-penguin" href="./penguin.html">
+        <span>🐧 企鹅</span>
+        <span class="desc">泡泡糖怪物模式</span>
+      </a>
+    </div>
+    <p class="footer-note">目标页面：octopus.html · penguin.html</p>
+  </div>
 </body>
 </html>
