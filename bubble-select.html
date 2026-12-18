@@ -11,6 +11,7 @@
       --forest-card: rgba(24, 52, 35, 0.92);
       --leaf-accent: #4ade80;
       --bubble-accent: #22d3ee;
+      --octo-accent: #c084fc;
       --text-main: #ecfdf5;
       --text-muted: #a7f3d0;
       --border-soft: rgba(167, 243, 208, 0.22);
@@ -76,7 +77,7 @@
       border: 1px solid rgba(34, 211, 238, 0.45);
       border-radius: 16px;
       padding: 20px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       color: var(--text-main);
       transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
@@ -85,6 +86,16 @@
       transform: translateY(-2px);
       border-color: var(--bubble-accent);
       box-shadow: 0 10px 24px rgba(34, 211, 238, 0.18);
+    }
+
+    .stage-card.octo {
+      background: linear-gradient(135deg, #2d1b4e 0%, #4c1d95 100%);
+      border-color: rgba(192, 132, 252, 0.5);
+    }
+
+    .stage-card.octo:hover {
+      border-color: var(--octo-accent);
+      box-shadow: 0 10px 24px rgba(192, 132, 252, 0.22);
     }
 
     .stage-title {
@@ -100,6 +111,7 @@
 
     .back-btn {
       display: inline-block;
+      margin-top: 8px;
       font-size: 14px;
       color: var(--leaf-accent);
       text-decoration: none;
@@ -119,6 +131,11 @@
     <a class="stage-card" href="./penguin%2001.html">
       <div class="stage-title">🐧 帝企鹅 01</div>
       <div class="stage-desc">共 3 关 · 含冰原小企鹅、变身精英与终极帝企鹅 Boss</div>
+    </a>
+
+    <a class="stage-card octo" href="./octopus%2001.html">
+      <div class="stage-title">🐙 章鱼 01</div>
+      <div class="stage-desc">共 3 关 · 含地刺、坦克车发射泡泡、冲刺小兵与大章鱼 Boss</div>
     </a>
 
     <a class="back-btn" href="./index.html">← 返回首页</a>
