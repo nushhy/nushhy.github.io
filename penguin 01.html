@@ -17,9 +17,7 @@
       padding-bottom: 150px;
       color: #023e8a;
     }
-    body.mode-desktop {
-      padding-bottom: 24px;
-    }
+    body.mode-desktop { padding-bottom: 24px; }
     .hud {
       width: 100%;
       max-width: 600px;
@@ -36,25 +34,19 @@
       font-weight: bold;
       box-shadow: 0 4px 12px rgba(2, 62, 138, 0.12);
     }
-    .hud-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .hud-left { display: flex; align-items: center; gap: 12px; }
     .hud a, .mode-switch-btn {
       color: #0077b6;
       text-decoration: none;
       font-size: 13px;
-      background: none;
+      background: #fff;
       border: 1px solid #90e0ef;
       padding: 4px 8px;
       border-radius: 8px;
       cursor: pointer;
       font-weight: 600;
     }
-    .mode-switch-btn:hover, .hud a:hover {
-      background: #e0f7fa;
-    }
+    .mode-switch-btn:hover, .hud a:hover { background: #e0f7fa; }
     .game-wrap {
       position: relative;
       background: #023e8a;
@@ -72,7 +64,7 @@
     .overlay {
       position: absolute;
       inset: 6px;
-      background: rgba(2, 62, 138, 0.86);
+      background: rgba(2, 62, 138, 0.88);
       border-radius: 8px;
       display: flex;
       flex-direction: column;
@@ -81,7 +73,9 @@
       color: #fff;
       text-align: center;
       padding: 20px;
+      z-index: 10;
     }
+    .overlay.hidden { display: none; }
     .overlay h2 { font-size: 28px; margin-bottom: 10px; }
     .overlay p { font-size: 15px; margin-bottom: 18px; line-height: 1.6; }
     .mode-picker {
@@ -100,22 +94,13 @@
       font-size: 16px;
       font-weight: bold;
       cursor: pointer;
-      transition: transform 0.12s ease, background 0.15s ease;
     }
-    .btn:hover { background: #fb8500; color: #fff; transform: translateY(-1px); }
-    .btn.secondary {
-      background: #48cae4;
-      color: #023e8a;
-    }
+    .btn:hover { background: #fb8500; color: #fff; }
+    .btn.secondary { background: #48cae4; color: #023e8a; }
     .btn.secondary:hover { background: #00b4d8; color: #fff; }
 
-    /* 平板模式：固定在左下角与右下角 */
-    .touch-controls {
-      display: none;
-    }
-    body.mode-tablet .touch-controls {
-      display: block;
-    }
+    .touch-controls { display: none; }
+    body.mode-tablet .touch-controls { display: block; }
     .dpad {
       position: fixed;
       left: 16px;
@@ -136,7 +121,7 @@
       gap: 12px;
     }
     .dpad button, .action-btns button {
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.9);
       border: 2px solid #0077b6;
       border-radius: 14px;
       font-size: 20px;
@@ -146,15 +131,7 @@
       touch-action: manipulation;
       box-shadow: 0 6px 16px rgba(2, 62, 138, 0.22);
     }
-    .dpad button:active, .action-btns button:active {
-      background: #0077b6;
-      color: #fff;
-      transform: scale(0.96);
-    }
-    .action-btns button {
-      padding: 16px 20px;
-      font-size: 16px;
-    }
+    .action-btns button { padding: 16px 20px; font-size: 16px; }
     .tip {
       margin-top: 10px;
       font-size: 12px;
@@ -162,13 +139,20 @@
       opacity: 0.88;
       text-align: center;
     }
+    .err-bar {
+      margin-top: 8px;
+      color: #9b2226;
+      font-size: 12px;
+      max-width: 600px;
+      word-break: break-all;
+    }
   </style>
 </head>
 <body class="mode-desktop">
   <div class="hud">
     <div class="hud-left">
       <a href="./bubble-select.html">← 返回选关</a>
-      <button type="button" id="btn-switch-mode" class="mode-switch-btn">模式：电脑</button>
+      <button type="button" class="mode-switch-btn" onclick="toggleInputMode()">模式：电脑</button>
     </div>
     <span id="stage-info">第 1 / 3 关</span>
     <span id="stats-info">🔵 1 | ⚡ 1 | 👟 2.2 | ❤️ 2</span>
@@ -178,12 +162,12 @@
     <canvas id="game" width="600" height="520"></canvas>
     <div id="overlay" class="overlay">
       <h2 id="ov-title">🐧 帝企鹅 1</h2>
-      <p id="ov-desc">开始前请选择操作模式：<br>电脑模式隐藏屏幕按键；平板模式在左下/右下显示按键。</p>
+      <p id="ov-desc">开始前请选择操作模式：<br>💻 电脑模式（键盘，无屏幕按键）<br>📱 平板模式（左下方向键，右下炸弹与道具）</p>
       <div id="mode-picker" class="mode-picker">
-        <button type="button" id="pick-desktop" class="btn">💻 电脑模式</button>
-        <button type="button" id="pick-tablet" class="btn secondary">📱 平板模式</button>
+        <button type="button" class="btn" onclick="startWithMode('desktop')">💻 电脑模式</button>
+        <button type="button" class="btn secondary" onclick="startWithMode('tablet')">📱 平板模式</button>
       </div>
-      <button type="button" id="ov-btn" class="btn" style="display: none;">开始游戏</button>
+      <button type="button" id="ov-btn" class="btn" style="display: none;" onclick="handleOverlayAction()">开始游戏</button>
     </div>
   </div>
 
@@ -202,8 +186,14 @@
     </div>
   </div>
   <div id="tip" class="tip">电脑模式：WASD/方向键移动 · 空格放炸弹 · E/Shift 用针自救 · 推冰块可压毁道具</div>
+  <div id="err-bar" class="err-bar"></div>
 
   <script>
+    window.addEventListener('error', (e) => {
+      const bar = document.getElementById('err-bar');
+      if (bar) bar.textContent = `脚本错误：${e.message} (第 ${e.lineno} 行)`;
+    });
+
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
     const overlay = document.getElementById('overlay');
@@ -213,78 +203,121 @@
     const ovBtn = document.getElementById('ov-btn');
     const stageInfo = document.getElementById('stage-info');
     const statsInfo = document.getElementById('stats-info');
-    const switchModeBtn = document.getElementById('btn-switch-mode');
+    const switchModeBtn = document.querySelector('.mode-switch-btn');
     const tipEl = document.getElementById('tip');
 
-    const COLS = 15;
-    const ROWS = 13;
-    const TILE = 40;
-
-    let inputMode = 'desktop'; // 'desktop' | 'tablet'
-    let map = [];
-    let bombs = [];
-    let flames = [];
-    let items = []; // {c, r, type: 'bomb'|'power'|'speed'|'needle'}
-    let slidingBlocks = []; // {fromC, fromR, toC, toR, x, y, targetX, targetY, speed}
-    let popEffects = []; // {x, y, text, timer}
-    let enemies = [];
+    const COLS = 15, ROWS = 13, TILE = 40;
+    let inputMode = 'desktop';
+    let map = [], bombs = [], flames = [], items = [], slidingBlocks = [], popEffects = [], enemies = [];
     let stage = 1;
     let gameState = 'modeSelect';
 
     const player = {
-      x: 1.5 * TILE,
-      y: 1.5 * TILE,
-      radius: 14,
-      speed: 2.2,
-      maxBombs: 1, // 🔵 蓝色球表示水泡数量
-      power: 1,    // ⚡ 闪电表示威力
-      needles: 2,  // ❤️ 红心表示自救针
-      trapped: false,
-      trapTimer: 0,
-      invuln: 0,
-      pushTarget: null
+      x: 1.5 * TILE, y: 1.5 * TILE, speed: 2.2,
+      maxBombs: 1, power: 1, needles: 2,
+      trapped: false, trapTimer: 0, invuln: 0, pushTarget: null
     };
-
     const keys = {};
 
     function applyInputMode(mode) {
       inputMode = mode;
       document.body.classList.toggle('mode-desktop', mode === 'desktop');
       document.body.classList.toggle('mode-tablet', mode === 'tablet');
-      switchModeBtn.textContent = mode === 'desktop' ? '模式：电脑' : '模式：平板';
-      tipEl.textContent = mode === 'desktop'
-        ? '电脑模式：WASD/方向键移动 · 空格放炸弹 · E/Shift 用针自救 · 推冰块可压毁道具'
-        : '平板模式：左下方向键移动 · 右下「炸弹」放泡 ·「针」自救 · 推冰块可压毁道具';
+      if (switchModeBtn) {
+        switchModeBtn.textContent = mode === 'desktop' ? '模式：电脑' : '模式：平板';
+      }
+      if (tipEl) {
+        tipEl.textContent = mode === 'desktop'
+          ? '电脑模式：WASD/方向键移动 · 空格放炸弹 · E/Shift 用针自救 · 推冰块可压毁道具'
+          : '平板模式：左下方向键移动 · 右下「炸弹」放泡 ·「针」自救 · 推冰块可压毁道具';
+      }
       Object.keys(keys).forEach(k => { keys[k] = false; });
     }
 
-    function openModeSelect() {
-      gameState = 'modeSelect';
-      ovTitle.textContent = '🐧 帝企鹅 1';
-      ovDesc.innerHTML = '请选择你的操作模式：<br>💻 电脑模式（键盘，无屏幕按键）<br>📱 平板模式（左下方向键，右下炸弹与道具）';
-      modePicker.style.display = 'flex';
-      ovBtn.style.display = 'none';
-      overlay.style.display = 'flex';
+    function toggleInputMode() {
+      applyInputMode(inputMode === 'desktop' ? 'tablet' : 'desktop');
     }
 
-    document.getElementById('pick-desktop').addEventListener('click', () => {
-      applyInputMode('desktop');
-      overlay.style.display = 'none';
+    function startWithMode(mode) {
+      applyInputMode(mode);
+      overlay.classList.add('hidden');
       initStage(1, true);
       gameState = 'playing';
-    });
+    }
 
-    document.getElementById('pick-tablet').addEventListener('click', () => {
-      applyInputMode('tablet');
-      overlay.style.display = 'none';
-      initStage(1, true);
+    function handleOverlayAction() {
+      overlay.classList.add('hidden');
+      if (gameState === 'stageClear') {
+        initStage(stage + 1, false);
+      } else {
+        initStage(1, true);
+      }
       gameState = 'playing';
-    });
+    }
 
-    switchModeBtn.addEventListener('click', () => {
-      const next = inputMode === 'desktop' ? 'tablet' : 'desktop';
-      applyInputMode(next);
-    });
+    function showOverlay(title, desc, btnText) {
+      ovTitle.textContent = title;
+      ovDesc.innerHTML = desc;
+      modePicker.style.display = 'none';
+      ovBtn.textContent = btnText;
+      ovBtn.style.display = 'inline-block';
+      overlay.classList.remove('hidden');
+    }
 
     function updateHUD() {
-      stageInfo.textContent = `第 ${stage} / 3 关`; statsInfo.textContent = `🔵 ${player.maxBombs} | ⚡ ${player.power} \vert{} 👟 ${player.speed.toFixed(1)} | ❤️
+      stageInfo.textContent = `第 ${stage} / 3 关`;
+      statsInfo.textContent = `🔵 ${player.maxBombs} | ⚡ ${player.power} | 👟 ${player.speed.toFixed(1)} | ❤️ ${player.needles}`;
+    }
+
+    function buildMap() {
+      map = [];
+      for (let r = 0; r < ROWS; r++) {
+        const row = [];
+        for (let c = 0; c < COLS; c++) {
+          if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1 || (r % 2 === 0 && c % 2 === 0)) {
+            row.push(1);
+          } else if (r <= 2 && c <= 2) {
+            row.push(0);
+          } else {
+            row.push(Math.random() < (stage === 3 ? 0.25 : 0.45) ? 2 : 0);
+          }
+        }
+        map.push(row);
+      }
+      if (stage === 3) {
+        for (let r = 5; r <= 7; r++) {
+          for (let c = 6; c <= 8; c++) {
+            if (map[r][c] === 2) map[r][c] = 0;
+          }
+        }
+      }
+    }
+
+    function spawnEnemies() {
+      enemies = [];
+      if (stage === 1) {
+        [[13,1],[13,11],[1,11],[7,6]].forEach(([c,r]) => {
+          map[r][c] = 0;
+          enemies.push({ type: 'normal', x: (c+0.5)*TILE, y: (r+0.5)*TILE, hp: 1, maxHp: 1, speed: 1.1, dir: Math.floor(Math.random()*4), stunned: 0, invuln: 0 });
+        });
+      } else if (stage === 2) {
+        [[13,1],[1,11],[7,1]].forEach(([c,r]) => {
+          map[r][c] = 0;
+          enemies.push({ type: 'normal', x: (c+0.5)*TILE, y: (r+0.5)*TILE, hp: 1, maxHp: 1, speed: 1.3, dir: Math.floor(Math.random()*4), stunned: 0, invuln: 0 });
+        });
+        [[13,11],[7,6]].forEach(([c,r]) => {
+          map[r][c] = 0;
+          enemies.push({ type: 'elite', x: (c+0.5)*TILE, y: (r+0.5)*TILE, hp: 2, maxHp: 2, speed: 1.2, dir: Math.floor(Math.random()*4), stunned: 0, invuln: 0 });
+        });
+      } else {
+        enemies.push({ type: 'boss', x: 7.5 * TILE, y: 6.5 * TILE, hp: 6, maxHp: 6, speed: 0.9, dir: 0, stunned: 0, invuln: 0, skillTimer: 240 });
+      }
+    }
+
+    function initStage(newStage, resetPlayer = false) {
+      stage = newStage;
+      bombs = []; flames = []; items = []; slidingBlocks = []; popEffects = [];
+      if (resetPlayer) {
+        player.maxBombs = 1; player.power = 1; player.speed = 2.2; player.needles = 2;
+      }
+      player.x = 1.5 * TILE; player.y = 1.5
