@@ -338,6 +338,13 @@
 
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
+    const avatarImg = new Image();
+    let avatarReady = false;
+    let avatarFailed = false;
+    avatarImg.onload = () => { avatarReady = true; };
+    avatarImg.onerror = () => { avatarFailed = true; };
+    avatarImg.src = './avatar.png';
+
     const overlay = document.getElementById('overlay');
     const ovTitle = document.getElementById('ov-title');
     const ovDesc = document.getElementById('ov-desc');
@@ -1140,8 +1147,28 @@
       });
 
       if (player.invuln % 10 < 5) {
-        ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('🧑', player.x, player.y);
+        if (avatarReady && !avatarFailed) {
+          const r = 16;
+          ctx.save();
+          ctx.translate(player.x, player.y);
+          if (player.facing && player.facing.dc < 0) ctx.scale(-1, 1);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.clip();
+          ctx.drawImage(avatarImg, -r, -r, r * 2, r * 2);
+          ctx.restore();
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, r, 0, Math.PI * 2);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('🧑', player.x, player.y);
+        }
       }
       if (player.trapped) {
         ctx.beginPath(); ctx.arc(player.x, player.y, 18, 0, Math.PI * 2);
