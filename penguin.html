@@ -1060,9 +1060,6 @@
     document.getElementById('btn-needle').addEventListener('pointerdown', e => { e.preventDefault(); useNeedle(); });
     if (crossBtn) crossBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerCrossBlast(); });
     if (sparkBtn) sparkBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerSparkSquare(); });
-    if (blueflameBtn) blueflameBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerBlueflame5x5(); }); triggerFireRipple(); });
-    if (sparkBtn) sparkBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerSparkSquare(); });
-    if (blueflameBtn) blueflameBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerBlueflame5x5(); }); triggerFireRipple(); });
     document.getElementById('btn-cheat').addEventListener('pointerdown', e => { e.preventDefault(); activateTestBoost(); });
 
     applyInputMode('desktop');
