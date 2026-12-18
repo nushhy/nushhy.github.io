@@ -104,15 +104,51 @@
 
     .touch-controls { display: none; }
     body.mode-tablet .touch-controls { display: block; }
-    .dpad {
+    
+        .joystick-wrap {
       position: fixed;
-      left: 16px;
-      bottom: 16px;
+      left: 20px;
+      bottom: 20px;
+      width: 132px;
+      height: 132px;
       z-index: 30;
-      display: grid;
-      grid-template-columns: 56px 56px 56px;
-      grid-template-rows: 56px 56px;
-      gap: 8px;
+      touch-action: none;
+    }
+    .joystick-base {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32), inset 0 0 18px rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(4px);
+    }
+    .joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      margin-top: -27px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #ffffff 0%, #bae6fd 55%, #0284c7 100%);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+    .action-btns button.spark-btn {
+      background: rgba(255, 237, 213, 0.96);
+      border-color: #ea580c;
+      color: #7c2d12;
+      font-size: 14px;
+      padding: 11px 16px;
+    }
+    .action-btns button.spark-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
     .action-btns {
       position: fixed;
@@ -176,7 +212,7 @@
       <button type="button" class="mode-switch-btn" onclick="toggleInputMode()">模式：电脑</button>
     </div>
     <span id="stage-info">第 1 / 3 关</span>
-    <span id="stats-info">🔵 1 | ⚡ 1 | 👟 2.2 | ❤️ 2 | 🛼 是 | 🔥 就绪</span>
+    <span id="stats-info">🔵 1 | ⚡ 1 | 👟 2.2 | ❤️ 2 | 🛼 是 | 🔥 就绪 | ✨ 就绪</span>
   </div>
 
   <div class="game-wrap">
@@ -193,22 +229,20 @@
   </div>
 
   <div class="touch-controls" aria-label="平板触控按键">
-    <div class="dpad">
-      <div></div>
-      <button type="button" data-dir="up">↑</button>
-      <div></div>
-      <button type="button" data-dir="left">←</button>
-      <button type="button" data-dir="down">↓</button>
-      <button type="button" data-dir="right">→</button>
+    <div class="joystick-wrap" id="joystick-wrap" aria-label="虚拟摇杆">
+      <div class="joystick-base">
+        <div class="joystick-knob" id="joystick-knob"></div>
+      </div>
     </div>
     <div class="action-btns">
       <button type="button" id="btn-cheat" class="cheat-btn" title="测试强化：三项+5，针+99，踢鞋开启">💀</button>
       <button type="button" id="btn-cross" class="cross-btn" title="十字火焰（冷却 30 秒，持续 1 秒）">🔥 十字火焰</button>
+      <button type="button" id="btn-spark" class="spark-btn" title="前方5格中心 4x4 火花清场（冷却 20 秒）">✨ 火花阵</button>
       <button type="button" id="btn-needle">❤️ 针</button>
       <button type="button" id="btn-bomb">🔵 炸弹</button>
     </div>
   </div>
-  <div id="tip" class="tip">电脑模式：WASD/方向键移动 · 空格放泡 · Q 十字火焰(30s) · E/Shift 用针 · R 键 💀 测试模式</div>
+  <div id="tip" class="tip">电脑模式：WASD/方向键移动 · 空格放泡 · Q 十字火焰(30s) · E 4x4火花阵(20s) · Shift 用针 · R 键 💀 测试模式</div>
   <div id="err-bar" class="err-bar"></div>
 
   <script>
@@ -229,22 +263,26 @@
     const switchModeBtn = document.querySelector('.mode-switch-btn');
     const tipEl = document.getElementById('tip');
     const crossBtn = document.getElementById('btn-cross');
+    const sparkBtn = document.getElementById('btn-spark');
 
     const COLS = 15, ROWS = 13, TILE = 40;
     const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
     const CROSS_COOLDOWN_MS = 30000;
+    const SPARK_COOLDOWN_MS = 20000;
     let map = [];
-    let bombs = [], splashes = [], items = [], slidingBlocks = [], popEffects = [], enemies = [];
+    let bombs = [], splashes = [], sparks = [], items = [], slidingBlocks = [], popEffects = [], enemies = [];
     let stage = 1;
     let gameState = 'modeSelect';
     let inputMode = 'desktop';
     let lastCrossTime = -CROSS_COOLDOWN_MS;
+    let lastSparkTime = -SPARK_COOLDOWN_MS;
     let lastHudSec = -1;
+    let lastSparkHudSec = -1;
 
     const player = {
       x: 1.5 * TILE, y: 1.5 * TILE, speed: 2.2,
       maxBombs: 1, power: 1, needles: 2, canKick: true,
-      trapped: false, trapTimer: 0, invuln: 0, pushTarget: null
+      trapped: false, trapTimer: 0, invuln: 0, pushTarget: null, facing: { dc: 1, dr: 0 }, joyVec: { x: 0, y: 0 }
     };
     const keys = {};
 
@@ -255,10 +293,11 @@
       if (switchModeBtn) switchModeBtn.textContent = mode === 'desktop' ? '模式：电脑' : '模式：平板';
       if (tipEl) {
         tipEl.textContent = mode === 'desktop'
-          ? '电脑模式：WASD/方向键移动 · 空格放泡 · Q 十字火焰(30s) · E/Shift 用针 · R 键 💀 测试模式'
-          : '平板模式：左下方向键 · 右下「炸弹」「针」「🔥 十字火焰」「💀 测试模式」';
+          ? '电脑模式：WASD/方向键移动 · 空格放泡 · Q 十字火焰(30s) · E 4x4火花阵(20s) · Shift 用针 · R 键 💀 测试模式'
+          : '平板模式：左下枫之谷M摇杆 · 右下「炸弹」「针」「🔥 十字火焰」「💀 测试模式」';
       }
       Object.keys(keys).forEach(k => { keys[k] = false; });
+      resetJoystick();
     }
 
     function toggleInputMode() {
@@ -295,14 +334,23 @@
 
     function updateHUD() {
       const remSec = getCrossRemainingSec();
+      const sparkRemSec = getSparkRemainingSec();
       const crossText = remSec > 0 ? `剩${remSec}s` : '就绪';
+      const sparkText = sparkRemSec > 0 ? `剩${sparkRemSec}s` : '就绪';
       stageInfo.textContent = `第 ${stage} / 3 关`;
-      statsInfo.textContent = `🔵 ${player.maxBombs} | ⚡ ${player.power} | 👟 ${player.speed.toFixed(1)} | ❤️ ${player.needles} | 🛼 ${player.canKick ? '是' : '否'} | 🔥 ${crossText}`;
+      statsInfo.textContent = `🔵 ${player.maxBombs} | ⚡ ${player.power} | 👟 ${player.speed.toFixed(1)} | ❤️ ${player.needles}` +
+        (typeof player.canKick !== 'undefined' ? ` | 🛼 ${player.canKick ? '是' : '否'}` : '') +
+        ` | 🔥 ${crossText} | ✨ ${sparkText}`;
       if (crossBtn) {
         crossBtn.disabled = remSec > 0;
         crossBtn.textContent = remSec > 0 ? `🔥 ${remSec}s` : '🔥 十字火焰';
       }
+      if (sparkBtn) {
+        sparkBtn.disabled = sparkRemSec > 0;
+        sparkBtn.textContent = sparkRemSec > 0 ? `✨ ${sparkRemSec}s` : '✨ 火花阵';
+      }
       lastHudSec = remSec;
+      lastSparkHudSec = sparkRemSec;
     }
 
     function activateTestBoost() {
@@ -314,6 +362,71 @@
       player.canKick = true;
       updateHUD();
       popEffects.push({ x: player.x, y: player.y - 22, text: '💀 +5 针+99 🛼', timer: 45 });
+    }
+
+    function getSparkRemainingSec() {
+      const remMs = Math.max(0, SPARK_COOLDOWN_MS - (performance.now() - lastSparkTime));
+      return Math.ceil(remMs / 1000);
+    }
+
+    function triggerSparkSquare() {
+      if (gameState !== 'playing' || player.trapped) return;
+      const now = performance.now();
+      if (now - lastSparkTime < SPARK_COOLDOWN_MS) return;
+      lastSparkTime = now;
+
+      const pc = Math.floor(player.x / TILE);
+      const pr = Math.floor(player.y / TILE);
+      const fdc = player.facing.dc || 1;
+      const fdr = player.facing.dr || 0;
+
+      // 以角色当前朝向正前方 5 格为中心，边长 4 格的正方形区域（c in [centerC-2, centerC+1], r in [centerR-2, centerR+1]）
+      const centerC = pc + fdc * 5;
+      const centerR = pr + fdr * 5;
+      const startC = centerC - 2;
+      const endC = centerC + 1;
+      const startR = centerR - 2;
+      const endR = centerR + 1;
+
+      const fireFrames = 60; // 1 秒火特效 + 火花
+      for (let r = startR; r <= endR; r++) {
+        for (let c = startC; c <= endC; c++) {
+          if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+          if (c === pc && r === pr) continue;
+          map[r][c] = 0;
+          bombs = bombs.filter(b => !(b.c === c && b.r === r));
+          items = items.filter(it => !(it.c === c && it.r === r));
+          slidingBlocks = slidingBlocks.filter(sb =>
+            !((sb.fromC === c && sb.fromR === r) || (sb.toC === c && sb.toR === r))
+          );
+          sparks.push({
+            c, r,
+            timer: fireFrames,
+            maxTimer: fireFrames,
+            dots: Array.from({ length: 7 }, () => ({
+              ox: (Math.random() - 0.5) * (TILE * 0.72),
+              oy: (Math.random() - 0.5) * (TILE * 0.72),
+              vx: (Math.random() - 0.5) * 1.4,
+              vy: -0.6 - Math.random() * 1.4,
+              sz: 2 + Math.random() * 2.5
+            }))
+          });
+        }
+      }
+
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        const ec = Math.floor(e.x / TILE);
+        const er = Math.floor(e.y / TILE);
+        if (ec >= startC && ec <= endC && er >= startR && er <= endR) {
+          e.hp -= 5;
+          e.invuln = 25;
+          if (e.hp <= 0) enemies.splice(i, 1);
+        }
+      }
+
+      popEffects.push({ x: player.x, y: player.y - 26, text: '✨ 4x4 火花阵', timer: 45 });
+      updateHUD();
     }
 
     function triggerCrossBlast() {
@@ -445,7 +558,7 @@
 
     function initStage(newStage, resetPlayer = false) {
       stage = newStage;
-      bombs = []; splashes = []; items = []; slidingBlocks = []; popEffects = [];
+      bombs = []; splashes = []; sparks = []; items = []; slidingBlocks = []; popEffects = [];
       if (resetPlayer) {
         player.maxBombs = 1; player.power = 1; player.speed = 2.2; player.needles = 2;
       }
@@ -580,7 +693,7 @@
     function update() {
       if (gameState === 'playing') {
         const curSec = getCrossRemainingSec();
-        if (curSec !== lastHudSec) updateHUD();
+        if (curSec !== lastHudSec || getSparkRemainingSec() !== lastSparkHudSec) updateHUD();
       }
       if (gameState !== 'playing') return;
       if (player.invuln > 0) player.invuln--;
@@ -621,9 +734,23 @@
       if (keys['ArrowLeft'] || keys['KeyA']) dx -= 1;
       if (keys['ArrowRight'] || keys['KeyD']) dx += 1;
 
+      const jx = player.joyVec.x, jy = player.joyVec.y;
+      const jMag = Math.hypot(jx, jy);
+      if (dx === 0 && dy === 0 && jMag > 0.14) {
+        dx = jx;
+        dy = jy;
+      }
+
       if (dx !== 0 || dy !== 0) {
         const len = Math.hypot(dx, dy);
-        const vx = (dx / len) * player.speed, vy = (dy / len) * player.speed;
+        const ndx = dx / len, ndy = dy / len;
+        if (Math.abs(ndx) >= Math.abs(ndy)) {
+          player.facing = { dc: ndx >= 0 ? 1 : -1, dr: 0 };
+        } else {
+          player.facing = { dc: 0, dr: ndy >= 0 ? 1 : -1 };
+        }
+        const scale = (dx === jx && dy === jy) ? Math.min(1, jMag) : 1;
+        const vx = ndx * player.speed * scale, vy = ndy * player.speed * scale;
         const curC = Math.floor(player.x / TILE), curR = Math.floor(player.y / TILE);
         const checkAxis = (nx, ny, dc, dr) => {
           const c = Math.floor(nx / TILE), r = Math.floor(ny / TILE);
@@ -857,6 +984,27 @@
         ctx.beginPath(); ctx.arc(player.x, player.y, 18, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(0, 180, 216, 0.45)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
       }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        const x = sp.c * TILE, y = sp.r * TILE;
+        const alpha = Math.max(0.15, Math.min(0.92, sp.timer / (sp.maxTimer || 60)));
+        const grad = ctx.createRadialGradient(x + TILE/2, y + TILE/2, 3, x + TILE/2, y + TILE/2, TILE * 0.65);
+        grad.addColorStop(0, `rgba(255, 252, 200, ${alpha})`);
+        grad.addColorStop(0.5, `rgba(255, 138, 28, ${alpha * 0.85})`);
+        grad.addColorStop(1, `rgba(234, 88, 12, ${alpha * 0.35})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, TILE, TILE);
+        sp.dots.forEach(d => {
+          d.ox += d.vx;
+          d.oy += d.vy;
+          ctx.fillStyle = `rgba(255, 245, 157, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(x + TILE/2 + d.ox, y + TILE/2 + d.oy, d.sz, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        if (gameState === 'playing') sp.timer--;
+        if (sp.timer <= 0) sparks.splice(i, 1);
+      }
       popEffects.forEach(pe => {
         ctx.globalAlpha = Math.max(0, pe.timer / 45);
         ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = '#f59e0b'; ctx.textAlign = 'center';
@@ -870,24 +1018,67 @@
       keys[e.code] = true;
       if (e.code === 'Space') { e.preventDefault(); placeBomb(); }
       if (e.code === 'KeyQ' && !e.repeat) { e.preventDefault(); triggerCrossBlast(); }
-      if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') useNeedle();
+      if (e.code === 'KeyE' && !e.repeat) { e.preventDefault(); triggerSparkSquare(); }
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') useNeedle();
       if (e.code === 'KeyR' && !e.repeat) { e.preventDefault(); activateTestBoost(); }
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-    const dirMap = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
-    document.querySelectorAll('.dpad button').forEach(btn => {
-      const code = dirMap[btn.dataset.dir];
-      const press = e => { e.preventDefault(); keys[code] = true; };
-      const release = e => { e.preventDefault(); keys[code] = false; };
-      btn.addEventListener('pointerdown', press);
-      btn.addEventListener('pointerup', release);
-      btn.addEventListener('pointercancel', release);
-      btn.addEventListener('pointerleave', release);
-    });
+    const joyWrap = document.getElementById('joystick-wrap');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyPointerId = null;
+    const JOY_MAX = 38;
+
+    function resetJoystick() {
+      joyPointerId = null;
+      player.joyVec.x = 0;
+      player.joyVec.y = 0;
+      if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    function updateJoystick(clientX, clientY) {
+      if (!joyWrap) return;
+      const rect = joyWrap.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > JOY_MAX) {
+        dx = (dx / dist) * JOY_MAX;
+        dy = (dy / dist) * JOY_MAX;
+      }
+      player.joyVec.x = dx / JOY_MAX;
+      player.joyVec.y = dy / JOY_MAX;
+      if (joyKnob) joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    }
+
+    if (joyWrap) {
+      joyWrap.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        joyPointerId = e.pointerId;
+        joyWrap.setPointerCapture(e.pointerId);
+        updateJoystick(e.clientX, e.clientY);
+      });
+      joyWrap.addEventListener('pointermove', e => {
+        if (e.pointerId !== joyPointerId) return;
+        e.preventDefault();
+        updateJoystick(e.clientX, e.clientY);
+      });
+      const endJoy = e => {
+        if (e.pointerId === joyPointerId) {
+          e.preventDefault();
+          resetJoystick();
+        }
+      };
+      joyWrap.addEventListener('pointerup', endJoy);
+      joyWrap.addEventListener('pointercancel', endJoy);
+      joyWrap.addEventListener('lostpointercapture', resetJoystick);
+    }
     document.getElementById('btn-bomb').addEventListener('pointerdown', e => { e.preventDefault(); placeBomb(); });
     document.getElementById('btn-needle').addEventListener('pointerdown', e => { e.preventDefault(); useNeedle(); });
     crossBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerCrossBlast(); });
+    if (sparkBtn) sparkBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerSparkSquare(); });
     document.getElementById('btn-cheat').addEventListener('pointerdown', e => { e.preventDefault(); activateTestBoost(); });
 
     applyInputMode('desktop');
