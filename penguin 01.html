@@ -320,4 +320,307 @@
       if (resetPlayer) {
         player.maxBombs = 1; player.power = 1; player.speed = 2.2; player.needles = 2;
       }
-      player.x = 1.5 * TILE; player.y = 1.5
+      player.x = 1.5 * TILE; player.y = 1.5 * TILE;
+      player.trapped = false; player.trapTimer = 0; player.invuln = 60; player.pushTarget = null;
+      buildMap();
+      spawnEnemies();
+      updateHUD();
+    }
+
+    function isBlockBusy(c, r) {
+      return slidingBlocks.some(b => (b.fromC === c && b.fromR === r) || (b.toC === c && b.toR === r));
+    }
+    function isSolid(c, r, ignoreBombs = false) {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return true;
+      if (map[r][c] === 1 || map[r][c] === 2 || isBlockBusy(c, r)) return true;
+      return !ignoreBombs && bombs.some(b => b.c === c && b.r === r);
+    }
+    function canPushBlockTo(c, r) {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS || map[r][c] !== 0 || isBlockBusy(c, r)) return false;
+      if (bombs.some(b => b.c === c && b.r === r)) return false;
+      return !enemies.some(e => Math.floor(e.x / TILE) === c && Math.floor(e.y / TILE) === r);
+    }
+
+    function tryPushIceBlock(dc, dr) {
+      const pc = Math.floor(player.x / TILE), pr = Math.floor(player.y / TILE);
+      const tc = pc + dc, tr = pr + dr;
+      if (tr < 0 || tr >= ROWS || tc < 0 || tc >= COLS || map[tr][tc] !== 2 || isBlockBusy(tc, tr)) {
+        player.pushTarget = null; return;
+      }
+      const nc = tc + dc, nr = tr + dr;
+      if (!canPushBlockTo(nc, nr)) { player.pushTarget = null; return; }
+      if (!player.pushTarget || player.pushTarget.c !== tc || player.pushTarget.r !== tr || player.pushTarget.dc !== dc || player.pushTarget.dr !== dr) {
+        player.pushTarget = { c: tc, r: tr, dc, dr, frames: 1 };
+      } else {
+        player.pushTarget.frames++;
+      }
+      if (player.pushTarget.frames >= 12) {
+        map[tr][tc] = 0;
+        slidingBlocks.push({ fromC: tc, fromR: tr, toC: nc, toR: nr, x: tc * TILE, y: tr * TILE, targetX: nc * TILE, targetY: nr * TILE, speed: 5.5 });
+        player.pushTarget = null;
+      }
+    }
+
+    function placeBomb() {
+      if (gameState !== 'playing' || player.trapped) return;
+      const c = Math.floor(player.x / TILE), r = Math.floor(player.y / TILE);
+      if (bombs.some(b => b.c === c && b.r === r) || bombs.length >= player.maxBombs) return;
+      bombs.push({ c, r, timer: 130, power: player.power });
+    }
+
+    function useNeedle() {
+      if (gameState !== 'playing') return;
+      if (player.trapped && player.needles > 0) {
+        player.needles--; player.trapped = false; player.trapTimer = 0; player.invuln = 90;
+        updateHUD();
+      }
+    }
+
+    function explodeBomb(b) {
+      const idx = bombs.indexOf(b);
+      if (idx === -1) return;
+      bombs.splice(idx, 1);
+      const addFlame = (c, r) => {
+        flames.push({ c, r, timer: 24 });
+        const other = bombs.find(ob => ob.c === c && ob.r === r);
+        if (other) explodeBomb(other);
+      };
+      addFlame(b.c, b.r);
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dc, dr]) => {
+        for (let i = 1; i <= b.power; i++) {
+          const nc = b.c + dc * i, nr = b.r + dr * i;
+          if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || map[nr][nc] === 1) break;
+          addFlame(nc, nr);
+          if (map[nr][nc] === 2) {
+            map[nr][nc] = 0;
+            if (Math.random() < 0.45) {
+              const pool = ['bomb', 'power', 'speed', 'needle'];
+              const type = pool[Math.floor(Math.random() * (Math.random() < 0.2 ? 4 : 3))];
+              items.push({ c: nc, r: nr, type });
+            }
+            break;
+          }
+        }
+      });
+    }
+
+    function update() {
+      if (gameState !== 'playing') return;
+      if (player.invuln > 0) player.invuln--;
+
+      for (let i = slidingBlocks.length - 1; i >= 0; i--) {
+        const sb = slidingBlocks[i];
+        const dx = sb.targetX - sb.x, dy = sb.targetY - sb.y, dist = Math.hypot(dx, dy);
+        if (dist <= sb.speed) {
+          sb.x = sb.targetX; sb.y = sb.targetY; map[sb.toR][sb.toC] = 2;
+          const itemIdx = items.findIndex(it => it.c === sb.toC && it.r === sb.toR);
+          if (itemIdx !== -1) {
+            items.splice(itemIdx, 1);
+            popEffects.push({ x: (sb.toC + 0.5) * TILE, y: (sb.toR + 0.5) * TILE, text: '×', timer: 28 });
+          }
+          slidingBlocks.splice(i, 1);
+        } else {
+          sb.x += (dx / dist) * sb.speed; sb.y += (dy / dist) * sb.speed;
+        }
+      }
+
+      for (let i = popEffects.length - 1; i >= 0; i--) {
+        popEffects[i].timer--; popEffects[i].y -= 0.5;
+        if (popEffects[i].timer <= 0) popEffects.splice(i, 1);
+      }
+
+      if (player.trapped) {
+        player.trapTimer--;
+        if (player.trapTimer <= 0) {
+          gameState = 'gameover';
+          showOverlay('💔 挑战失败', '你被困在水泡里太久了！', '重新开始');
+        }
+        return;
+      }
+
+      let dx = 0, dy = 0;
+      if (keys['ArrowUp'] || keys['KeyW']) dy -= 1;
+      if (keys['ArrowDown'] || keys['KeyS']) dy += 1;
+      if (keys['ArrowLeft'] || keys['KeyA']) dx -= 1;
+      if (keys['ArrowRight'] || keys['KeyD']) dx += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        const len = Math.hypot(dx, dy);
+        const vx = (dx / len) * player.speed, vy = (dy / len) * player.speed;
+        const curC = Math.floor(player.x / TILE), curR = Math.floor(player.y / TILE);
+        const checkAxis = (nx, ny, dc, dr) => {
+          const c = Math.floor(nx / TILE), r = Math.floor(ny / TILE);
+          if (c === curC && r === curR) return true;
+          if (r >= 0 && r < ROWS && c >= 0 && c < COLS && map[r][c] === 2) { tryPushIceBlock(dc, dr); return false; }
+          return !isSolid(c, r, false);
+        };
+        let moved = false;
+        if (vx !== 0 && checkAxis(player.x + vx + Math.sign(vx) * 10, player.y, Math.sign(vx), 0)) { player.x += vx; moved = true; }
+        if (vy !== 0 && checkAxis(player.x, player.y + vy + Math.sign(vy) * 10, 0, Math.sign(vy))) { player.y += vy; moved = true; }
+        if (moved) player.pushTarget = null;
+      } else {
+        player.pushTarget = null;
+      }
+
+      const pc = Math.floor(player.x / TILE), pr = Math.floor(player.y / TILE);
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        if (it.c === pc && it.r === pr) {
+          if (it.type === 'bomb' && player.maxBombs < 5) player.maxBombs++;
+          if (it.type === 'power' && player.power < 5) player.power++;
+          if (it.type === 'speed' && player.speed < 4.0) player.speed += 0.3;
+          if (it.type === 'needle') player.needles++;
+          items.splice(i, 1); updateHUD();
+        }
+      }
+
+      for (let i = bombs.length - 1; i >= 0; i--) { bombs[i].timer--; if (bombs[i].timer <= 0) explodeBomb(bombs[i]); }
+
+      for (let i = flames.length - 1; i >= 0; i--) {
+        const f = flames[i]; f.timer--;
+        if (player.invuln <= 0 && !player.trapped && f.c === pc && f.r === pr) { player.trapped = true; player.trapTimer = 180; }
+        enemies.forEach(e => {
+          if (e.invuln > 0) return;
+          if (Math.floor(e.x / TILE) === f.c && Math.floor(e.y / TILE) === f.r) {
+            e.hp--; e.invuln = 35;
+            if (e.type === 'elite' && e.hp === 1) e.stunned = 240;
+          }
+        });
+        if (f.timer <= 0) flames.splice(i, 1);
+      }
+
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (e.hp <= 0) { enemies.splice(i, 1); continue; }
+        if (e.invuln > 0) e.invuln--;
+        if (e.stunned > 0) { e.stunned--; if (e.stunned === 0 && e.type === 'elite' && e.hp === 1) e.hp = 2; continue; }
+        const [dc, dr] = dirs[e.dir];
+        const nx = e.x + dc * e.speed, ny = e.y + dr * e.speed;
+        const nc = Math.floor((nx + dc * 12) / TILE), nr = Math.floor((ny + dr * 12) / TILE);
+        if (isSolid(nc, nr, false) || Math.random() < 0.01) e.dir = Math.floor(Math.random() * 4);
+        else { e.x = nx; e.y = ny; }
+
+        if (e.type === 'boss') {
+          e.skillTimer--;
+          if (e.skillTimer <= 0) {
+            e.skillTimer = 260;
+            const bc = Math.floor(e.x / TILE), br = Math.floor(e.y / TILE);
+            flames.push({ c: bc, r: br, timer: 30 });
+            dirs.forEach(([sdc, sdr]) => {
+              for (let k = 1; k <= 3; k++) {
+                const fc = bc + sdc * k, fr = br + sdr * k;
+                if (fc >= 0 && fc < COLS && fr >= 0 && fr < ROWS && map[fr][fc] !== 1) flames.push({ c: fc, r: fr, timer: 30 });
+                else break;
+              }
+            });
+            if (enemies.length < 3) enemies.push({ type: 'normal', x: e.x, y: e.y, hp: 1, maxHp: 1, speed: 1.2, dir: Math.floor(Math.random()*4), stunned: 0, invuln: 30 });
+          }
+        }
+        if (player.invuln <= 0 && !player.trapped && Math.hypot(e.x - player.x, e.y - player.y) < (e.type === 'boss' ? 28 : 22)) {
+          player.trapped = true; player.trapTimer = 180;
+        }
+      }
+
+      if (enemies.length === 0) {
+        if (stage < 3) { gameState = 'stageClear'; showOverlay(`🎉 第 ${stage} 关通关！`, '干得漂亮，准备好迎接下一关了吗？', `进入第 ${stage + 1} 关`); }
+        else { gameState = 'win'; showOverlay('🏆 恭喜通关 帝企鹅 1！', '你成功击败了帝企鹅 Boss，守护了冰原！', '再玩一次'); }
+      }
+    }
+
+    function drawIceBlock(x, y) {
+      ctx.fillStyle = '#90e0ef'; ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+      ctx.strokeStyle = '#0096c7'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
+      ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(x + 6, y + 6, 10, 6);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const x = c * TILE, y = r * TILE;
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#e0f7fa' : '#cceff5';
+          ctx.fillRect(x, y, TILE, TILE);
+          if (map[r][c] === 1) {
+            ctx.fillStyle = '#0077b6'; ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
+            ctx.fillStyle = '#48cae4'; ctx.fillRect(x + 4, y + 4, TILE - 8, 8);
+          } else if (map[r][c] === 2) drawIceBlock(x, y);
+        }
+      }
+
+      items.forEach(it => {
+        const x = (it.c + 0.5) * TILE, y = (it.r + 0.5) * TILE;
+        ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(0,119,182,0.35)'; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (it.type === 'bomb') {
+          const grad = ctx.createRadialGradient(x - 3, y - 3, 2, x, y, 11);
+          grad.addColorStop(0, '#90e0ef'); grad.addColorStop(0.55, '#0096c7'); grad.addColorStop(1, '#023e8a');
+          ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fillStyle = grad; ctx.fill();
+        } else {
+          ctx.font = '18px sans-serif';
+          ctx.fillText(it.type === 'power' ? '⚡' : it.type === 'speed' ? '👟' : '❤️', x, y + 1);
+        }
+      });
+
+      slidingBlocks.forEach(sb => drawIceBlock(sb.x, sb.y));
+      flames.forEach(f => { ctx.fillStyle = 'rgba(0, 180, 216, 0.78)'; ctx.fillRect(f.c * TILE, f.r * TILE, TILE, TILE); });
+      bombs.forEach(b => {
+        const x = (b.c + 0.5) * TILE, y = (b.r + 0.5) * TILE, pulse = Math.sin(b.timer * 0.25) * 2;
+        ctx.beginPath(); ctx.arc(x, y, 14 + pulse, 0, Math.PI * 2);
+        ctx.fillStyle = '#00b4d8'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      });
+      enemies.forEach(e => {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (e.type === 'boss') {
+          ctx.font = '34px sans-serif'; ctx.fillText('🐧', e.x, e.y);
+          ctx.fillStyle = '#333'; ctx.fillRect(e.x - 20, e.y - 26, 40, 6);
+          ctx.fillStyle = '#ff4d6d'; ctx.fillRect(e.x - 20, e.y - 26, 40 * (e.hp / e.maxHp), 6);
+        } else {
+          ctx.font = e.stunned > 0 ? '20px sans-serif' : (e.type === 'elite' ? '24px sans-serif' : '22px sans-serif');
+          ctx.fillText(e.stunned > 0 ? '😵' : (e.type === 'elite' ? '🦅' : '🐧'), e.x, e.y);
+        }
+      });
+      if (player.invuln % 10 < 5) {
+        ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🧑', player.x, player.y);
+      }
+      if (player.trapped) {
+        ctx.beginPath(); ctx.arc(player.x, player.y, 18, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 180, 216, 0.45)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
+      }
+      popEffects.forEach(pe => {
+        ctx.globalAlpha = Math.max(0, pe.timer / 28);
+        ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = '#e63946'; ctx.textAlign = 'center';
+        ctx.fillText(pe.text, pe.x, pe.y); ctx.globalAlpha = 1;
+      });
+    }
+
+    function loop() { update(); draw(); requestAnimationFrame(loop); }
+
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'Space') { e.preventDefault(); placeBomb(); }
+      if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') useNeedle();
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    const dirMap = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+    document.querySelectorAll('.dpad button').forEach(btn => {
+      const code = dirMap[btn.dataset.dir];
+      const press = e => { e.preventDefault(); keys[code] = true; };
+      const release = e => { e.preventDefault(); keys[code] = false; };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+    });
+    document.getElementById('btn-bomb').addEventListener('pointerdown', e => { e.preventDefault(); placeBomb(); });
+    document.getElementById('btn-needle').addEventListener('pointerdown', e => { e.preventDefault(); useNeedle(); });
+
+    applyInputMode('desktop');
+    initStage(1, true);
+    loop();
+  </script>
+</body>
+</html>
