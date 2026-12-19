@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="index,follow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>山地自行车陡坡缓降 · Downhill</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(180deg, #0f241b 0%, #1d3c2e 55%, #12261d 100%);
+      min-height: 100vh;
+      width: 100vw;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 8px 12px;
+      padding-bottom: 20px;
+      color: #eef7f1;
+    }
+    body.mode-tablet {
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      height: 100vh;
+    }
+    body.mode-tablet .hud a,
+    body.mode-tablet .mode-switch-btn,
+    body.mode-tablet .btn {
+      touch-action: manipulation;
+    }
+
+    .hud {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(15, 34, 25, 0.92);
+      border: 1px solid rgba(163, 230, 53, 0.35);
+      padding: 8px 14px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    .hud-left { display: flex; align-items: center; gap: 10px; }
+    .hud a, .mode-switch-btn {
+      color: #ecfdf5;
+      text-decoration: none;
+      font-size: 13px;
+      background: #234736;
+      border: 1px solid rgba(167, 243, 208, 0.35);
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .hud a:hover, .mode-switch-btn:hover { background: #2e5d47; border-color: #a3e635; }
+    .hud-stats { display: flex; gap: 14px; flex-wrap: wrap; color: #d1fae5; }
+
+    .game-wrap {
+      position: relative;
+      background: #10231a;
+      padding: 6px;
+      border-radius: 14px;
+      border: 2px solid rgba(163, 230, 53, 0.4);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+    }
+    body.mode-desktop .game-wrap {
+      width: min(96vw, calc((100vh - 78px) * 900 / 560));
+      height: min(calc(100vh - 78px), calc(96vw * 560 / 900));
+    }
+    body.mode-tablet .game-wrap {
+      width: min(calc(100vw - 260px), calc((100vh - 72px) * 900 / 560));
+      height: min(calc(100vh - 72px), calc(calc(100vw - 260px) * 560 / 900));
+      min-width: 340px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      background: #87b8c9;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 6px;
+      border-radius: 10px;
+      background: rgba(11, 26, 19, 0.9);
+      backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 15;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 28px; margin-bottom: 10px; color: #f7fee7; }
+    .overlay p { font-size: 14px; line-height: 1.7; color: #bbf7d0; margin-bottom: 18px; max-width: 520px; }
+    .mode-picker { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      background: #a3e635;
+      color: #0f241b;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn:hover { background: #bef264; }
+    .btn.secondary { background: #2c5b46; color: #ecfdf5; border: 1px solid rgba(167, 243, 208, 0.4); }
+    .btn.secondary:hover { background: #387258; }
+
+    .touch-controls { display: none; }
+    body.mode-tablet .touch-controls { display: block; }
+
+    .joystick-wrap {
+      position: fixed;
+      left: 18vw;
+      bottom: 24vh;
+      transform: translate(-50%, 50%);
+      width: 136px;
+      height: 136px;
+      z-index: 30;
+      touch-action: none;
+    }
+    .joystick-base {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.48);
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), inset 0 0 18px rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(5px);
+    }
+    .joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 56px;
+      height: 56px;
+      margin-left: -28px;
+      margin-top: -28px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #ffffff 0%, #d9f99d 55%, #4d7c0f 100%);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    .action-btns {
+      position: fixed;
+      right: 20px;
+      bottom: 28px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .action-btns button {
+      background: rgba(236, 253, 245, 0.95);
+      border: 2px solid #3f6212;
+      border-radius: 16px;
+      padding: 16px 22px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #1a2e05;
+      cursor: pointer;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .action-btns button.jump-btn {
+      background: linear-gradient(180deg, #bef264 0%, #84cc16 100%);
+      min-width: 112px;
+      min-height: 76px;
+    }
+    .action-btns button.reset-btn {
+      background: rgba(254, 243, 199, 0.95);
+      border-color: #b45309;
+      color: #78350f;
+      font-size: 14px;
+      padding: 10px 16px;
+    }
+
+    .tip {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #bbf7d0;
+      opacity: 0.92;
+      text-align: center;
+    }
+    body.mode-tablet .tip { display: none; }
+  </style>
+</head>
+<body class="mode-desktop">
+  <div class="hud">
+    <div class="hud-left">
+      <a href="./index.html">← 返回主页</a>
+      <button type="button" class="mode-switch-btn" onclick="toggleInputMode()">模式：电脑</button>
+    </div>
+    <div class="hud-stats">
+      <span id="hud-speed">速度：0 km/h</span>
+      <span id="hud-progress">赛道：0%</span>
+      <span id="hud-time">用时：0.0s</span>
+      <span id="hud-faults">擦碰：0</span>
+      <span id="hud-susp">避震：正常</span>
+    </div>
+  </div>
+
+  <div class="game-wrap">
+    <canvas id="game" width="900" height="560"></canvas>
+    <div id="overlay" class="overlay">
+      <h2 id="ov-title">🚵 山地自行车陡坡缓降</h2>
+      <p id="ov-desc">
+        插画风伪 3D 陡坡速降赛道，含<strong>水坑</strong>、<strong>泥潭</strong>与<strong>红白隔离带</strong>。<br>
+        电脑端：<code>WASD / 方向键</code> 加速/刹车/左右变道 · <code>空格</code> 起跳飞跃<br>
+        平板端：左下摇杆控制 · 右下大按钮起跳（内置防滚动与防双击放大）
+      </p>
+      <div id="mode-picker" class="mode-picker">
+        <button type="button" class="btn" onclick="startGame('desktop')">💻 电脑模式</button>
+        <button type="button" class="btn secondary" onclick="startGame('tablet')">📱 平板模式</button>
+      </div>
+      <button type="button" id="ov-btn" class="btn" style="display:none;" onclick="startGame(inputMode)">再降一次</button>
+    </div>
+  </div>
+
+  <div class="touch-controls" aria-label="平板触控">
+    <div class="joystick-wrap" id="joystick-wrap">
+      <div class="joystick-base">
+        <div class="joystick-knob" id="joystick-knob"></div>
+      </div>
+    </div>
+    <div class="action-btns">
+      <button type="button" id="btn-reset" class="reset-btn">↻ 重置</button>
+      <button type="button" id="btn-jump" class="jump-btn">⬆ 跳跃</button>
+    </div>
+  </div>
+
+  <div class="tip">W/↑ 加速 · S/↓ 刹车缓降 · A/D 或 ←/→ 左右变道 · Space 跳跃过水坑/泥潭 · R 重置</div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    const overlay = document.getElementById('overlay');
+    const ovTitle = document.getElementById('ov-title');
+    const ovDesc = document.getElementById('ov-desc');
+    const modePicker = document.getElementById('mode-picker');
+    const ovBtn = document.getElementById('ov-btn');
+    const modeBtn = document.querySelector('.mode-switch-btn');
+
+    const hudSpeed = document.getElementById('hud-speed');
+    const hudProgress = document.getElementById('hud-progress');
+    const hudTime = document.getElementById('hud-time');
+    const hudFaults = document.getElementById('hud-faults');
+    const hudSusp = document.getElementById('hud-susp');
+
+    let inputMode = 'desktop';
+    let gameState = 'menu'; // menu | playing | finished
+    const keys = {};
+    const joyVec = { x: 0, y: 0 };
+
+    // Track constants (pseudo-3D perspective)
+    const HORIZON_Y = 148;
+    const TRACK_LENGTH = 5600;
+    const TRACK_HALF_WIDTH = 275;
+
+    const bike = {
+      x: 0,          // lateral offset in [-1, 1] relative to track half width
+      z: 0,          // distance along downhill course
+      speed: 0,      // units/sec
+      vx: 0,
+      height: 0,     // jump height
+      vz: 0,         // jump vertical velocity
+      suspComp: 0,   // suspension compression [0..1]
+      suspVel: 0,
+      lean: 0,       // visual lean [-1..1]
+      shake: 0,      // camera shake
+      faults: 0,
+      elapsed: 0,
+      surface: 'dirt', // dirt | water | mud | tape
+      bounceCooldown: 0
+    };
+
+    let hazards = [];
+    let particles = [];
+    let tireMarks = [];
+
+    function generateCourse() {
+      hazards = [];
+      particles = [];
+      tireMarks = [];
+      // Deterministic-ish varied downhill obstacles
+      for (let z = 360; z < TRACK_LENGTH - 320; z += 210) {
+        const roll = Math.sin(z * 0.0137) * 0.5 + 0.5;
+        const lane = Math.sin(z * 0.0071) * 0.68;
+        if (roll < 0.36) {
+          hazards.push({
+            type: 'puddle',
+            z,
+            x: lane,
+            rx: 0.24 + (z % 3) * 0.04,
+            length: 95 + (z % 4) * 18
+          });
+        } else if (roll < 0.68) {
+          hazards.push({
+            type: 'mud',
+            z,
+            x: -lane * 0.85,
+            rx: 0.26 + (z % 2) * 0.05,
+            length: 115 + (z % 3) * 22
+          });
+        } else {
+          // Inner chicane barrier tape / bollard segment
+          const side = lane >= 0 ? 1 : -1;
+          hazards.push({
+            type: 'chicane',
+            z,
+            side,
+            x: side * 0.58,
+            rx: 0.22,
+            length: 80
+          });
+        }
+      }
+    }
+
+    function applyInputMode(mode) {
+      inputMode = mode;
+      document.body.classList.toggle('mode-tablet', mode === 'tablet');
+      modeBtn.textContent = mode === 'desktop' ? '模式：电脑' : '模式：平板';
+    }
+
+    function toggleInputMode() {
+      applyInputMode(inputMode === 'desktop' ? 'tablet' : 'desktop');
+    }
+
+    function resetBike() {
+      bike.x = 0;
+      bike.z = 0;
+      bike.speed = 260;
+      bike.vx = 0;
+      bike.height = 0;
+      bike.vz = 0;
+      bike.suspComp = 0.25;
+      bike.suspVel = 0;
+      bike.lean = 0;
+      bike.shake = 0;
+      bike.faults = 0;
+      bike.elapsed = 0;
+      bike.surface = 'dirt';
+      bike.bounceCooldown = 0;
+      generateCourse();
+      updateHUD();
+    }
+
+    function startGame(mode) {
+      applyInputMode(mode || inputMode);
+      overlay.classList.add('hidden');
+      modePicker.style.display = 'none';
+      ovBtn.style.display = 'none';
+      resetBike();
+      gameState = 'playing';
+    }
+
+    function triggerJump() {
+      if (gameState !== 'playing') return;
+      if (bike.height <= 0.5) {
+        bike.vz = 285;
+        bike.suspComp = 0;
+        spawnBurst(10, '#e2e8f0', 45);
+      }
+    }
+
+    function spawnBurst(count, color, spread) {
+      const screenX = W * 0.5 + bike.x * TRACK_HALF_WIDTH * 0.72;
+      const screenY = H - 108 - bike.height * 0.42;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: screenX + (Math.random() - 0.5) * 28,
+          y: screenY + (Math.random() - 0.5) * 10,
+          vx: (Math.random() - 0.5) * spread * 2.2,
+          vy: -Math.random() * spread - 30,
+          life: 24 + Math.random() * 20,
+          maxLife: 44,
+          size: 3 + Math.random() * 4.5,
+          color
+        });
+      }
+    }
+
+    function updateHUD() {
+      const kmh = Math.round((bike.speed / 650) * 68);
+      const pct = Math.min(100, Math.floor((bike.z / TRACK_LENGTH) * 100));
+      hudSpeed.textContent = `速度：${kmh} km/h`;
+      hudProgress.textContent = `赛道：${pct}%`;
+      hudTime.textContent = `用时：${bike.elapsed.toFixed(1)}s`;
+      hudFaults.textContent = `擦碰：${bike.faults}`;
+      hudSusp.textContent =
+        bike.height > 2 ? '避震：腾空' :
+        bike.suspComp > 0.55 ? '避震：深压' :
+        bike.surface === 'mud' ? '避震：陷泥' :
+        bike.surface === 'water' ? '避震：涉水' : '避震：正常';
+    }
+
+    function projectZ(relZ) {
+      // relZ in [0..1400]
+      const depth = Math.max(0.08, relZ / 420);
+      const scale = 1 / depth;
+      const y = HORIZON_Y + Math.min(H - HORIZON_Y + 40, scale * 115);
+      return { scale, y };
+    }
+
+    function update(dt) {
+      if (gameState !== 'playing') return;
+      bike.elapsed += dt;
+      if (bike.bounceCooldown > 0) bike.bounceCooldown -= dt;
+
+      let throttle = 0;
+      let steer = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) throttle += 1;
+      if (keys['KeyS'] || keys['ArrowDown']) throttle -= 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) steer -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) steer += 1;
+
+      if (Math.hypot(joyVec.x, joyVec.y) > 0.14) {
+        if (steer === 0) steer = joyVec.x;
+        if (throttle === 0) throttle = -joyVec.y;
+      }
+
+      // Natural downhill gravity acceleration + braking/throttling
+      const gravityAccel = 125;
+      const targetAccel = throttle > 0 ? 220 : throttle < 0 ? -360 : 0;
+      bike.speed += (gravityAccel + targetAccel) * dt;
+
+      // Surface drag
+      bike.surface = 'dirt';
+      if (bike.height <= 4) {
+        for (const h of hazards) {
+          if (bike.z >= h.z - h.length * 0.5 && bike.z <= h.z + h.length * 0.5) {
+            if (h.type === 'puddle' && Math.abs(bike.x - h.x) < h.rx) {
+              bike.surface = 'water';
+              bike.speed *= Math.pow(0.68, dt);
+              if (Math.random() < 0.55) spawnBurst(2, '#bae6fd', 55);
+            } else if (h.type === 'mud' && Math.abs(bike.x - h.x) < h.rx) {
+              bike.surface = 'mud';
+              bike.speed *= Math.pow(0.36, dt);
+              bike.suspComp = Math.min(1, bike.suspComp + dt * 2.2);
+              if (Math.random() < 0.65) spawnBurst(2, '#5c3a21', 42);
+            } else if (h.type === 'chicane' && Math.abs(bike.x - h.x) < h.rx * 0.72) {
+              bike.surface = 'tape';
+              if (bike.bounceCooldown <= 0) {
+                bike.faults++;
+                bike.bounceCooldown = 0.55;
+                bike.shake = 10;
+                bike.speed *= 0.62;
+                bike.x += (bike.x >= h.x ? 1 : -1) * 0.22;
+                spawnBurst(14, '#ef4444', 85);
+              }
+            }
+          }
+        }
+      }
+
+      bike.speed = Math.max(90, Math.min(720, bike.speed));
+
+      // Lateral steering
+      const steerRate = bike.surface === 'mud' ? 1.15 : bike.surface === 'water' ? 1.65 : 2.15;
+      bike.vx += (steer * steerRate - bike.vx) * Math.min(1, dt * 10);
+      bike.x += bike.vx * dt;
+      bike.lean += (steer - bike.lean) * Math.min(1, dt * 12);
+
+      // Outer red-and-white barrier tape collision
+      if (Math.abs(bike.x) > 0.88) {
+        const sign = Math.sign(bike.x);
+        bike.x = sign * 0.88;
+        bike.vx = -sign * 0.55;
+        if (bike.bounceCooldown <= 0) {
+          bike.faults++;
+          bike.bounceCooldown = 0.6;
+          bike.shake = 9;
+          bike.speed *= 0.72;
+          spawnBurst(12, '#ffffff', 75);
+        }
+      }
+
+      // Jump & suspension spring physics
+      if (bike.height > 0 || bike.vz > 0) {
+        bike.height += bike.vz * dt;
+        bike.vz -= 780 * dt;
+        if (bike.height <= 0) {
+          const impact = Math.min(1, Math.abs(bike.vz) / 300);
+          bike.height = 0;
+          bike.vz = 0;
+          bike.suspComp = Math.min(1, 0.35 + impact * 0.65);
+          bike.shake = Math.max(bike.shake, impact * 8);
+          spawnBurst(10, bike.surface === 'mud' ? '#5c3a21' : '#d6d3d1', 60);
+        }
+      } else {
+        // Subtle terrain undulation compression
+        const wave = Math.sin(bike.z * 0.025) * 0.16 + (bike.surface === 'mud' ? 0.35 : 0);
+        const targetComp = Math.max(0, Math.min(1, wave + (throttle > 0 ? 0.12 : 0)));
+        const springK = 85, damping = 12;
+        const accel = (targetComp - bike.suspComp) * springK - bike.suspVel * damping;
+        bike.suspVel += accel * dt;
+        bike.suspComp = Math.max(0, Math.min(1, bike.suspComp + bike.suspVel * dt));
+      }
+
+      bike.shake = Math.max(0, bike.shake - dt * 28);
+      bike.z += bike.speed * dt;
+
+      if (bike.height <= 1 && Math.random() < 0.7) {
+        tireMarks.push({
+          z: bike.z,
+          x: bike.x,
+          color: bike.surface === 'mud' ? 'rgba(74,44,24,0.55)' :
+                 bike.surface === 'water' ? 'rgba(56,189,248,0.35)' : 'rgba(42,33,24,0.28)'
+        });
+        if (tireMarks.length > 140) tireMarks.shift();
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 280 * dt;
+        p.life--;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      if (bike.z >= TRACK_LENGTH) {
+        gameState = 'finished';
+        ovTitle.textContent = '🏁 冲线完成！';
+        ovDesc.innerHTML = `用时 <strong>${bike.elapsed.toFixed(1)}s</strong> · 隔离带擦碰 <strong>${bike.faults}</strong> 次。<br>你可以切换模式或再降一次挑战更低用时。`;
+        ovBtn.style.display = 'inline-block';
+        overlay.classList.remove('hidden');
+      }
+
+      updateHUD();
+    }
+
+    function drawScenery() {
+      // Sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, HORIZON_Y);
+      sky.addColorStop(0, '#38bdf8');
+      sky.addColorStop(0.65, '#bae6fd');
+      sky.addColorStop(1, '#dcfce7');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, HORIZON_Y);
+
+      // Distant mountain peaks with parallax
+      const pShift = -(bike.x * 45 + bike.z * 0.015) % 300;
+      ctx.fillStyle = '#64748b';
+      for (let i = -2; i < 6; i++) {
+        const bx = i * 240 + pShift;
+        ctx.beginPath();
+        ctx.moveTo(bx, HORIZON_Y);
+        ctx.lineTo(bx + 120, HORIZON_Y - 82);
+        ctx.lineTo(bx + 240, HORIZON_Y);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Pine forest ridge
+      const fShift = -(bike.x * 95 + bike.z * 0.08) % 80;
+      ctx.fillStyle = '#1f4d36';
+      for (let i = -2; i < 16; i++) {
+        const tx = i * 70 + fShift;
+        ctx.beginPath();
+        ctx.moveTo(tx, HORIZON_Y + 8);
+        ctx.lineTo(tx + 35, HORIZON_Y - 38);
+        ctx.lineTo(tx + 70, HORIZON_Y + 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    function drawTrack() {
+      // Ground base
+      ctx.fillStyle = '#2d5a3c';
+      ctx.fillRect(0, HORIZON_Y, W, H - HORIZON_Y);
+
+      // Perspective dirt trail ribbon
+      const slices = 42;
+      for (let i = slices; i >= 1; i--) {
+        const z0 = (i - 1) * 28;
+        const z1 = i * 28;
+        const p0 = projectZ(z0 + 25);
+        const p1 = projectZ(z1 + 25);
+        const curve0 = Math.sin((bike.z + z0) * 0.0022) * 58;
+        const curve1 = Math.sin((bike.z + z1) * 0.0022) * 58;
+        const w0 = TRACK_HALF_WIDTH * Math.min(2.2, p0.scale * 0.55);
+        const w1 = TRACK_HALF_WIDTH * Math.min(2.2, p1.scale * 0.55);
+
+        ctx.beginPath();
+        ctx.moveTo(W * 0.5 + curve0 - w0, p0.y);
+        ctx.lineTo(W * 0.5 + curve0 + w0, p0.y);
+        ctx.lineTo(W * 0.5 + curve1 + w1, p1.y);
+        ctx.lineTo(W * 0.5 + curve1 - w1, p1.y);
+        ctx.closePath();
+        ctx.fillStyle = i % 2 === 0 ? '#8c6d4f' : '#7d5f43';
+        ctx.fill();
+
+        // Red-and-white barrier tape posts along edges
+        if (i % 3 === 0) {
+          const sway = Math.sin(performance.now() * 0.006 + i) * 3;
+          const drawPost = (px, py, h) => {
+            ctx.fillStyle = '#d97706';
+            ctx.fillRect(px - 3, py - h, 6, h);
+            ctx.fillStyle = i % 6 === 0 ? '#ef4444' : '#ffffff';
+            ctx.fillRect(px - 4, py - h, 8, 7);
+          };
+          drawPost(W * 0.5 + curve0 - w0 * 0.92, p0.y, Math.max(8, p0.scale * 11));
+          drawPost(W * 0.5 + curve0 + w0 * 0.92, p0.y, Math.max(8, p0.scale * 11));
+          ctx.strokeStyle = i % 6 === 0 ? '#ef4444' : '#f8fafc';
+          ctx.lineWidth = Math.max(1.5, p0.scale * 1.4);
+          ctx.beginPath();
+          ctx.moveTo(W * 0.5 + curve0 - w0 * 0.92, p0.y - Math.max(8, p0.scale * 11) + sway);
+          ctx.lineTo(W * 0.5 + curve1 - w1 * 0.92, p1.y - Math.max(8, p1.scale * 11));
+          ctx.moveTo(W * 0.5 + curve0 + w0 * 0.92, p0.y - Math.max(8, p0.scale * 11) - sway);
+          ctx.lineTo(W * 0.5 + curve1 + w1 * 0.92, p1.y - Math.max(8, p1.scale * 11));
+          ctx.stroke();
+        }
+      }
+
+      // Hazards (puddles, mud pits, chicane barrier tapes)
+      hazards.forEach(h => {
+        const rel = h.z - bike.z;
+        if (rel < -80 || rel > 1150) return;
+        const p = projectZ(rel + 40);
+        const curve = Math.sin(h.z * 0.0022) * 58;
+        const cx = W * 0.5 + curve + h.x * TRACK_HALF_WIDTH * Math.min(1.6, p.scale * 0.42);
+        const rx = h.rx * TRACK_HALF_WIDTH * Math.min(1.5, p.scale * 0.42);
+        const ry = Math.max(5, rx * 0.34);
+
+        if (h.type === 'puddle') {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
+          ctx.beginPath();
+          ctx.ellipse(cx, p.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        } else if (h.type === 'mud') {
+          ctx.fillStyle = 'rgba(74, 44, 24, 0.88)';
+          ctx.beginPath();
+          ctx.ellipse(cx, p.y, rx * 1.08, ry * 1.15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(120, 72, 42, 0.7)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else if (h.type === 'chicane') {
+          const postH = Math.max(12, p.scale * 14);
+          const sway = Math.sin(performance.now() * 0.008 + h.z) * 4;
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(cx - rx * 0.8, p.y - postH, 5, postH);
+          ctx.fillRect(cx + rx * 0.8, p.y - postH, 5, postH);
+          // Striped red/white barrier tape
+          const segs = 6;
+          for (let s = 0; s < segs; s++) {
+            const t0 = s / segs, t1 = (s + 1) / segs;
+            const x0 = cx - rx * 0.8 + t0 * rx * 1.6;
+            const x1 = cx - rx * 0.8 + t1 * rx * 1.6;
+            ctx.strokeStyle = s % 2 === 0 ? '#ef4444' : '#ffffff';
+            ctx.lineWidth = Math.max(3, p.scale * 2.5);
+            ctx.beginPath();
+            ctx.moveTo(x0, p.y - postH + 4 + sway * 0.3);
+            ctx.lineTo(x1, p.y - postH + 4 - sway * 0.3);
+            ctx.stroke();
+          }
+        }
+      });
+    }
+
+    function drawBike() {
+      const bx = W * 0.5 + bike.x * TRACK_HALF_WIDTH * 0.72;
+      const groundY = H - 102;
+      const shadowScale = Math.max(0.35, 1 - bike.height / 190);
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+      ctx.beginPath();
+      ctx.ellipse(bx, groundY + 18, 42 * shadowScale, 11 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const compOffset = bike.suspComp * 9;
+      const by = groundY - bike.height * 0.42 + compOffset;
+
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(bike.lean * 0.14);
+
+      // Rear & front wheels
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(-28, 12, 13, 0, Math.PI * 2);
+      ctx.arc(28, 12, 13, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Front suspension fork (compresses with suspComp)
+      const forkComp = bike.suspComp * 5;
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(14, -14 + forkComp);
+      ctx.lineTo(28, 12);
+      ctx.stroke();
+
+      // Frame (MTB lime/orange)
+      ctx.strokeStyle = '#a3e635';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(-28, 12);
+      ctx.lineTo(-4, 10);
+      ctx.lineTo(14, -14 + forkComp);
+      ctx.lineTo(-14, -12 + forkComp * 0.5);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Rider
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.ellipse(-2, -24 + forkComp * 0.5, 11, 14, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Helmet
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(4, -41 + forkComp * 0.5, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      particles.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function draw() {
+      ctx.save();
+      if (bike.shake > 0.2) {
+        ctx.translate((Math.random() - 0.5) * bike.shake, (Math.random() - 0.5) * bike.shake);
+      }
+      drawScenery();
+      drawTrack();
+      drawBike();
+      drawParticles();
+      ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'Space') { e.preventDefault(); triggerJump(); }
+      if (e.code === 'KeyR' && !e.repeat && gameState === 'playing') resetBike();
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    // Joystick
+    const joyWrap = document.getElementById('joystick-wrap');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyId = null;
+    const JOY_MAX = 40;
+
+    function resetJoy() {
+      joyId = null;
+      joyVec.x = 0;
+      joyVec.y = 0;
+      if (joyKnob) joyKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    function updateJoy(cx, cy) {
+      const rect = joyWrap.getBoundingClientRect();
+      let dx = cx - (rect.left + rect.width / 2);
+      let dy = cy - (rect.top + rect.height / 2);
+      const d = Math.hypot(dx, dy);
+      if (d > JOY_MAX) { dx = (dx / d) * JOY_MAX; dy = (dy / d) * JOY_MAX; }
+      joyVec.x = dx / JOY_MAX;
+      joyVec.y = dy / JOY_MAX;
+      if (joyKnob) joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    }
+
+    joyWrap.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      joyId = e.pointerId;
+      joyWrap.setPointerCapture(e.pointerId);
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyWrap.addEventListener('pointermove', e => {
+      if (e.pointerId !== joyId) return;
+      e.preventDefault();
+      updateJoy(e.clientX, e.clientY);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => {
+      joyWrap.addEventListener(ev, e => { if (!e.pointerId || e.pointerId === joyId) resetJoy(); });
+    });
+
+    const btnJump = document.getElementById('btn-jump');
+    let lastJumpTap = 0;
+    btnJump.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastJumpTap < 80) return;
+      lastJumpTap = now;
+      triggerJump();
+    });
+    btnJump.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    btnJump.addEventListener('touchend', e => e.preventDefault(), { passive: false });
+    btnJump.addEventListener('dblclick', e => e.preventDefault());
+
+    document.getElementById('btn-reset').addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (gameState === 'playing') resetBike();
+    });
+
+    document.addEventListener('touchmove', e => { if (inputMode === 'tablet') e.preventDefault(); }, { passive: false });
+    document.addEventListener('gesturestart', e => e.preventDefault());
+    document.addEventListener('dblclick', e => { if (inputMode === 'tablet') e.preventDefault(); });
+
+    generateCourse();
+    applyInputMode('desktop');
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
