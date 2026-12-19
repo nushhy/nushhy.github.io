@@ -357,6 +357,13 @@
     avatarImg.onerror = () => { avatarFailed = true; };
     avatarImg.src = './avatar.png';
 
+    const penguinCommonImg = new Image();
+    let penguinCommonReady = false;
+    let penguinCommonFailed = false;
+    penguinCommonImg.onload = () => { penguinCommonReady = true; };
+    penguinCommonImg.onerror = () => { penguinCommonFailed = true; };
+    penguinCommonImg.src = './penguin_common.png';
+
     const overlay = document.getElementById('overlay');
     const ovTitle = document.getElementById('ov-title');
     const ovDesc = document.getElementById('ov-desc');
@@ -1053,6 +1060,9 @@
           ctx.font = '34px sans-serif'; ctx.fillText('🐧', e.x, e.y);
           ctx.fillStyle = '#333'; ctx.fillRect(e.x - 20, e.y - 26, 40, 6);
           ctx.fillStyle = '#ff4d6d'; ctx.fillRect(e.x - 20, e.y - 26, 40 * (e.hp / e.maxHp), 6);
+        } else if (e.type === 'normal' && e.stunned <= 0 && penguinCommonReady && !penguinCommonFailed) {
+          const r = 18;
+          ctx.drawImage(penguinCommonImg, e.x - r, e.y - r, r * 2, r * 2);
         } else {
           ctx.font = e.stunned > 0 ? '20px sans-serif' : (e.type === 'elite' ? '24px sans-serif' : '22px sans-serif');
           ctx.fillText(e.stunned > 0 ? '😵' : (e.type === 'elite' ? '🦅' : '🐧'), e.x, e.y);
