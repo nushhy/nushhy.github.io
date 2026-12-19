@@ -22,6 +22,17 @@
       color: #edf2e6;
     }
     body.mode-desktop { padding-bottom: 24px; }
+    body.mode-tablet {
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      height: 100vh;
+    }
+    body.mode-tablet .hud a,
+    body.mode-tablet .mode-switch-btn,
+    body.mode-tablet .btn {
+      touch-action: manipulation;
+    }
     .hud {
       width: 100%;
       max-width: 960px;
@@ -124,8 +135,8 @@
     
         .joystick-wrap {
       position: fixed;
-      left: 10vw;
-      bottom: 10vh;
+      left: 20vw;
+      bottom: 30vh;
       transform: translate(-50%, 50%);
       width: 132px;
       height: 132px;
@@ -232,7 +243,9 @@
       font-weight: bold;
       color: #1d2918;
       cursor: pointer;
-      touch-action: manipulation;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
     }
     .action-btns button { padding: 14px 20px; font-size: 16px; }
@@ -294,7 +307,7 @@
       <a href="./bubble-select.html">← 返回选关</a>
       <button type="button" class="mode-switch-btn" onclick="toggleInputMode()">模式：电脑</button>
     </div>
-    <span id="stage-info">第 1 / 3 关</span>
+    <span id="stage-info">第 1 / 30 关</span>
     <span id="stats-info">🔵 1 | ⚡ 1 | 👟 2.2 | ❤️ 2 | 🛼 是 | 🔥 就绪 | ✨ 就绪</span>
   </div>
 
@@ -442,7 +455,7 @@
       const crossText = remSec > 0 ? `剩${remSec}s` : '就绪';
       const sparkText = sparkRemSec > 0 ? `剩${sparkRemSec}s` : '就绪';
       const blueText = blueRemSec > 0 ? `剩${blueRemSec}s` : '就绪';
-      stageInfo.textContent = `第 ${stage} / 3 关`;
+      stageInfo.textContent = `第 ${stage} / 30 关`;
       statsInfo.textContent = `🔵 ${player.maxBombs} | ⚡ ${player.power} | 👟 ${player.speed.toFixed(1)} | ❤️ ${player.needles}` + (typeof player.canKick !== 'undefined' ? ` | 🛼 ${player.canKick ? '是' : '否'}` : '') + ` | 🔥 ${crossText} | ✨ ${sparkText} | 🔵 ${blueText}`;
       if (crossBtn) {
         crossBtn.disabled = remSec > 0;
@@ -631,6 +644,7 @@
     }
 
     function buildMap() {
+      const isBossStage = stage % 3 === 0 || stage % 10 === 0;
       map = [];
       for (let r = 0; r < ROWS; r++) {
         const row = [];
@@ -642,23 +656,23 @@
           } else if (r <= 2 && c <= 2) {
             row.push(0);
           } else {
-            row.push(Math.random() < (stage === 3 ? 0.25 : 0.42) ? 2 : 0);
+            row.push(Math.random() < (isBossStage ? 0.25 : 0.42) ? 2 : 0);
           }
         }
         map.push(row);
       }
 
-      const spikeCoords = stage === 1
-        ? [[5, 3], [9, 3], [5, 9], [9, 9], [7, 6]]
-        : stage === 2
-        ? [[5, 1], [9, 1], [3, 5], [11, 5], [7, 7], [5, 11], [9, 11]]
-        : [[4, 3], [10, 3], [3, 6], [11, 6], [4, 9], [10, 9]];
+      const spikeCoords = isBossStage
+        ? [[4, 3], [10, 3], [3, 6], [11, 6], [4, 9], [10, 9]]
+        : (stage % 2 === 1
+          ? [[5, 3], [9, 3], [5, 9], [9, 9], [7, 6]]
+          : [[5, 1], [9, 1], [3, 5], [11, 5], [7, 7], [5, 11], [9, 11]]);
 
       spikeCoords.forEach(([c, r]) => {
         if (map[r] && map[r][c] !== 1) map[r][c] = 3;
       });
 
-      if (stage === 3) {
+      if (isBossStage) {
         for (let r = 5; r <= 7; r++) {
           for (let c = 6; c <= 8; c++) {
             if (map[r][c] === 2) map[r][c] = 0;
@@ -669,7 +683,24 @@
 
     function spawnEnemies() {
       enemies = [];
-      if (stage === 1) {
+      const bossHp = 6 + Math.floor((stage - 1) / 3);
+      if (stage % 10 === 0) {
+        [[7, 6], [13, 1], [13, 11]].forEach(([c, r], idx) => {
+          map[r][c] = 0;
+          enemies.push({
+            type: 'boss', x: (c + 0.5) * TILE, y: (r + 0.5) * TILE,
+            hp: bossHp, maxHp: bossHp, speed: 0.92, dir: idx % 4,
+            stunned: 0, invuln: 0
+          });
+        });
+      } else if (stage % 3 === 0) {
+        map[6][7] = 0;
+        enemies.push({
+          type: 'boss', x: 7.5 * TILE, y: 6.5 * TILE,
+          hp: bossHp, maxHp: bossHp, speed: 0.92, dir: 0,
+          stunned: 0, invuln: 0
+        });
+      } else if (stage % 2 === 1) {
         [[13, 1], [13, 11], [1, 11], [7, 6]].forEach(([c, r]) => {
           map[r][c] = 0;
           enemies.push({
@@ -678,7 +709,7 @@
             stunned: 0, invuln: 0
           });
         });
-      } else if (stage === 2) {
+      } else {
         [[13, 1], [1, 11], [7, 1]].forEach(([c, r]) => {
           map[r][c] = 0;
           enemies.push({
@@ -694,12 +725,6 @@
             hp: 2, maxHp: 2, speed: 1.2, dir: Math.floor(Math.random() * 4),
             stunned: 0, invuln: 0
           });
-        });
-      } else {
-        enemies.push({
-          type: 'boss', x: 7.5 * TILE, y: 6.5 * TILE,
-          hp: 6, maxHp: 6, speed: 0.92, dir: 0,
-          stunned: 0, invuln: 0
         });
       }
     }
@@ -1000,7 +1025,7 @@
       }
 
       if (enemies.length === 0) {
-        if (stage < 3) {
+        if (stage < 30) {
           gameState = 'stageClear';
           showOverlay(`🎉 第 ${stage} 关通关！`, '军营防线已清理，准备进入下一关。', `进入第 ${stage + 1} 关`);
         } else {
@@ -1267,7 +1292,27 @@
       joyWrap.addEventListener('pointercancel', endJoy);
       joyWrap.addEventListener('lostpointercapture', resetJoystick);
     }
-    document.getElementById('btn-bomb').addEventListener('pointerdown', e => { e.preventDefault(); placeBomb(); });
+    let lastBombTouchTime = 0;
+    const btnBomb = document.getElementById('btn-bomb');
+    const handleBombTap = (e) => {
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastBombTouchTime < 80) return;
+      lastBombTouchTime = now;
+      placeBomb();
+    };
+    btnBomb.addEventListener('pointerdown', handleBombTap);
+    btnBomb.addEventListener('touchstart', e => { e.preventDefault(); }, { passive: false });
+    btnBomb.addEventListener('touchend', e => { e.preventDefault(); }, { passive: false });
+    btnBomb.addEventListener('dblclick', e => { e.preventDefault(); });
+
+    document.addEventListener('touchmove', e => {
+      if (inputMode === 'tablet') e.preventDefault();
+    }, { passive: false });
+    document.addEventListener('gesturestart', e => { e.preventDefault(); });
+    document.addEventListener('dblclick', e => {
+      if (inputMode === 'tablet') e.preventDefault();
+    });
     document.getElementById('btn-needle').addEventListener('pointerdown', e => { e.preventDefault(); useNeedle(); });
     crossBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerCrossBlast(); });
     if (sparkBtn) sparkBtn.addEventListener('pointerdown', e => { e.preventDefault(); triggerSparkSquare(); });
